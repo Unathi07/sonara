@@ -2,4 +2,7 @@ target/
 .idea/
 *.iml
 .env
+.env.*
+!.env.example
 application-local.properties
+__pycache__/

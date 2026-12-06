@@ -43,7 +43,9 @@ These features are planned and are not available in the current API.
 
 ## Run locally
 
-You will need Git, JDK 21 and a running PostgreSQL server.
+These instructions are for developers running a local copy. People using the future deployed website will simply open Sonara.
+
+You will need Git, JDK 21 and Docker with Compose v2. Start Docker Desktop (or Docker Engine) first. Docker creates and manages PostgreSQL for you.
 
 1. Clone the repository and enter the Maven application directory:
 
@@ -52,25 +54,35 @@ You will need Git, JDK 21 and a running PostgreSQL server.
    cd sonara/sonara
    ```
 
-2. Create a PostgreSQL database named `sonara`. The current configuration connects to `localhost:5432` with the username `postgres`.
+2. Copy the local settings template, then open `.env` and replace the password placeholder with a long alphanumeric password. Keep the values unquoted.
 
-3. Set `DB_PASSWORD` to your local PostgreSQL password and start the application.
+   macOS / Linux: `cp .env.example .env`
+
+   PowerShell: `Copy-Item .env.example .env`
+
+3. Start the database. This command downloads PostgreSQL, creates the database and waits until it is ready:
+
+   ```sh
+   docker compose up -d --wait db
+   ```
+
+4. Start the application from the same directory. It reads `.env` automatically.
 
    **Windows / PowerShell:**
 
    ```powershell
-   $env:DB_PASSWORD = "<your-local-postgres-password>"
    .\mvnw.cmd spring-boot:run
    ```
 
    **macOS / Linux:**
 
    ```sh
-   export DB_PASSWORD='<your-local-postgres-password>'
    sh mvnw spring-boot:run
    ```
 
-4. Use an HTTP client to call `http://localhost:8080/api/songs`. The repository includes examples in [songs.http](songs.http).
+5. Use an HTTP client to call `http://localhost:8080/api/songs`. The repository includes examples in [songs.http](songs.http).
+
+When finished, stop Sonara with Ctrl+C and run `docker compose down`. Your songs stay in a Docker volume for the next startup.
 
 The current version is an API; it does not serve a website yet. See the [development guide](docs/development-guide.md) for configuration, test commands and troubleshooting.
 
