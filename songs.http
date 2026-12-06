@@ -54,5 +54,29 @@ Content-Type: application/json
   "title": "Nonexistent Song",
   "artist": "Unknown Artist",
   "genre": "Unknown Genre",
+  "durationSeconds": 180
+}
+
+### Reject blank names and non-positive duration (400 with field messages)
+POST http://localhost:8080/api/songs
+Content-Type: application/json
+
+{
+  "title": " ",
+  "artist": "",
   "durationSeconds": 0
 }
+
+### Reject client-supplied IDs (400; IDs are database-generated)
+POST http://localhost:8080/api/songs
+Content-Type: application/json
+
+{
+  "id": 123,
+  "title": "Fictional Demo",
+  "artist": "Demo Artist",
+  "durationSeconds": 180
+}
+
+### Deleting a missing song returns 404 (use a known missing ID)
+DELETE http://localhost:8080/api/songs/9223372036854775807

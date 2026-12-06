@@ -86,6 +86,13 @@ def main():
             assert {key: created[key] for key in song} == song
             assert request("GET", f"/{song_id}") == created
             assert any(item["id"] == song_id for item in request("GET"))
+            invalid = dict(song, title=" ", durationSeconds=0)
+            error = request("PUT", f"/{song_id}", invalid, expected=400)
+            assert error["status"] == 400 and "title" in error["errors"]
+            assert request("GET", f"/{song_id}") == created
+            request("POST", payload=dict(song, id=song_id), expected=400)
+            request("PUT", f"/{song_id}", dict(song, id=song_id), expected=400)
+            print("PASS: invalid updates leave data intact; client-supplied IDs rejected", flush=True)
             song["title"] += " updated"
             updated = request("PUT", f"/{song_id}", song)
             assert {key: updated[key] for key in song} == song
@@ -100,6 +107,8 @@ def main():
             print("PASS: song survives app restart and database container recreation", flush=True)
             request("DELETE", f"/{song_id}", expected=204)
             request("GET", f"/{song_id}", expected=404)
+            error = request("DELETE", f"/{song_id}", expected=404)
+            assert error["status"] == 404 and "trace" not in error
             assert all(item["id"] != song_id for item in request("GET"))
             song_id = None
             print("PASS: delete and missing-song response", flush=True)
