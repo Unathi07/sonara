@@ -4,23 +4,23 @@ Reviewed: 7 December 2026 (Africa/Johannesburg). Source baseline: `f16bd954adaa6
 
 ## At a glance
 
-**Current stage:** existing song API; preparing a reproducible, tested backend foundation.
-**In progress:** [#2](https://github.com/Unathi07/sonara/issues/2) — Docker Compose developer setup and verification.
-**Next action:** verify the Compose startup, Java 21 build and database-backed CRUD/restart walkthrough in the setup PR.
+**Current stage:** song API and reproducible developer setup verified; continuing the backend foundation.
+**Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
+**Next task:** [#3](https://github.com/Unathi07/sonara/issues/3) — validate song requests and return consistent API errors.
 
-The original review read source only. The setup PR adds Compose-managed PostgreSQL, shared local settings and a GitHub Actions walkthrough; verification results will be recorded before completion. No sprint is marked complete.
+The original review read source only. The [Developer setup run](https://github.com/Unathi07/sonara/actions/runs/47716489760) passed Compose startup, `sh mvnw -B verify`, song create/list/read/update/delete and persistence across app restart and database container recreation on Java 21/Linux. Windows commands are documented but not runtime-tested. Sprint 1 still includes #3 and #4; no sprint is marked complete.
 
 | Area | Status | Evidence / remaining work |
 | --- | --- | --- |
 | Song metadata | Implemented in source | `Song`: ID, title, artist, genre, durationSeconds |
-| Persistence | Configured in source | JPA repository; Compose database and shared .env settings added in setup PR; verification pending |
-| Song CRUD | Implemented in source | GET/POST/PUT/DELETE under /api/songs |
+| Persistence | Configured in source | Compose PostgreSQL and shared .env settings verified; song survived app restart and container recreation |
+| Song CRUD | Verified in setup walkthrough | GET/POST/PUT/DELETE and missing GET after deletion |
 | Missing get/update IDs | Implemented in source | Controller returns 404 when service returns empty Optional |
 | Manual requests | Present | Root songs.http; not executed during review |
-| Build/startup | In progress | Java 21, Spring Boot 4.1.1; Compose startup and CI walkthrough in setup PR |
+| Build/startup | Verified on Linux | Java 21, Spring Boot 4.1.1; Maven verify and Compose setup check passed |
 | Input validation | Planned | Dependency exists, but no request constraints or @Valid use |
 | Error handling | Partial | No shared error contract; missing-delete policy is not explicit |
-| Automated tests | Minimal | Generated contextLoads test; setup PR adds CI smoke check; broader API/service coverage remains #4 |
+| Automated tests | Minimal | Generated contextLoads test and setup CI smoke check pass; broader API/service coverage remains #4 |
 | Search and playlists | Planned | No implementation yet |
 | Frontend | Planned | No implementation yet |
 | Accounts/ownership | Planned | Existing API is unauthenticated |
