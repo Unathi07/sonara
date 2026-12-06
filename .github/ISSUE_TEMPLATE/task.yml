@@ -1,0 +1,33 @@
+name: Technical task
+description: Plan a focused engineering task
+title: "Task: "
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and current behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use checkboxes with observable outcomes.
+    validations:
+      required: true
+  - type: textarea
+    id: planning
+    attributes:
+      label: Planning
+      value: |
+        - Sprint:
+        - Status: Backlog
+        - Priority:
+        - Estimate:
+        - Owner: Unathi07
+        - Dependencies:
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification plan and Definition of Done
+      value: Acceptance criteria met; relevant checks pass; docs updated; linked PR reviewed and merged; tracker updated.
