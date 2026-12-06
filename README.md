@@ -1,47 +1,111 @@
 # Sonara 🎵
 
-A Java music-library project by Unathi Makhubela. Sonara currently has a Spring Boot API for storing song metadata in PostgreSQL. Search, playlists and a mobile-friendly interface are planned extensions.
+**A home for your music library.**
 
-## Start here
+Sonara is a music-library application for people who want to keep track of their songs and organise their collection. It stores details such as a song's title, artist, genre and duration, with a planned web interface for browsing the library and building playlists.
 
-- **Where we are:** [Project status](docs/status.md)
-- **What comes next:** [Progress tracker #1](https://github.com/Unathi07/sonara/issues/1)
-- **The longer plan:** [Sprint roadmap](docs/roadmap.md)
-- **Next task:** [#2](https://github.com/Unathi07/sonara/issues/2) — verify the Java and PostgreSQL setup
+Built by [Unathi Makhubela](https://github.com/Unathi07) with Java, Spring Boot and PostgreSQL.
 
-## Current progress
+> **In development:** the song-management backend is implemented. The web interface, search and playlists are planned.
 
-- [x] Song model and repository
-- [x] Service/controller layers
-- [x] Create, list, get, update and delete API implementation
-- [x] PostgreSQL configuration and manual HTTP requests
-- [ ] Verify a clean build and database-backed walkthrough
-- [ ] Request validation, consistent errors and automated API coverage
-- [ ] Search, playlists and frontend
+## What you can do today
 
-Checked items mean the implementation exists in source. They do not claim a passing runtime test. The planning review inspected commit `f16bd954adaa61ca5d5dfad1c28a1bff9f6aede3`; no application tests were run during that review.
+The current backend provides an API to:
 
-## Stack and layout
+- **Add songs** with their title, artist, genre and duration.
+- **Browse your catalogue** or retrieve a song by its ID.
+- **Edit song details** as your collection changes.
+- **Remove songs** from the catalogue.
+- **Store song records in PostgreSQL** through Spring Data JPA.
 
-Java 21, Spring Boot (the POM declares 4.1.1), Spring Data JPA, PostgreSQL and Maven Wrapper. Build compatibility still needs verification.
+Sonara currently manages song information. Audio playback and streaming are outside the current version.
 
-| Path | Purpose |
+## Where Sonara is heading
+
+The planned experience is a responsive music library that is comfortable to use on a phone or desktop:
+
+- Search by song title or artist, filter by genre and browse larger collections.
+- Create playlists, add or remove songs, and arrange their order.
+- Manage songs and playlists through a web interface.
+- Sign in to an account with access to your own library.
+
+These features are planned and are not available in the current API.
+
+## Built with
+
+| Technology | Role |
 | --- | --- |
-| `sonara/` | Maven application |
-| `sonara/src/main/java/com/sonara/` | Controllers, services, models and repository |
-| `sonara/src/main/resources/application.properties` | Application/database configuration |
-| `sonara/src/test/` | Generated context-load test |
-| `songs.http` | Manual API request examples |
-| `docs/` | Status, roadmap, setup and design notes |
+| Java 21 | Application language |
+| Spring Boot | REST API and application framework |
+| Spring Data JPA | Data access and persistence |
+| PostgreSQL | Song storage |
+| Maven Wrapper | Build and dependency management |
 
-## Run and learn
+## Run locally
 
-Follow the [development guide](docs/development-guide.md) to configure Java and PostgreSQL. The application expects a local `sonara` database and `DB_PASSWORD`. There is no deployed app or frontend in this repository yet.
+You will need Git, JDK 21 and a running PostgreSQL server.
 
-Read the [API contract](docs/api-contract.md), [architecture](docs/architecture.md) and [database design](docs/database-design.md) for the current implementation.
+1. Clone the repository and enter the Maven application directory:
 
-## Working together
+   ```sh
+   git clone https://github.com/Unathi07/sonara.git
+   cd sonara/sonara
+   ```
 
-Use one issue and one focused branch at a time. Open a pull request with the result and checks, then update the issue and status notes. See [CONTRIBUTING.md](CONTRIBUTING.md).
+2. Create a PostgreSQL database named `sonara`. The current configuration connects to `localhost:5432` with the username `postgres`.
 
-The plan uses six ordered sprints with no fixed deadlines. Future features are proposals that can change as the project develops. The initial scope is song metadata; audio upload, streaming and external music-provider integrations need a separate product decision.
+3. Set `DB_PASSWORD` to your local PostgreSQL password and start the application.
+
+   **Windows / PowerShell:**
+
+   ```powershell
+   $env:DB_PASSWORD = "<your-local-postgres-password>"
+   .\mvnw.cmd spring-boot:run
+   ```
+
+   **macOS / Linux:**
+
+   ```sh
+   export DB_PASSWORD='<your-local-postgres-password>'
+   sh mvnw spring-boot:run
+   ```
+
+4. Use an HTTP client to call `http://localhost:8080/api/songs`. The repository includes examples in [songs.http](songs.http).
+
+The current version is an API; it does not serve a website yet. See the [development guide](docs/development-guide.md) for configuration, test commands and troubleshooting.
+
+## Try the API
+
+Create a song with `POST /api/songs` and a JSON body:
+
+```json
+{
+  "title": "Best Part",
+  "artist": "Daniel Caesar",
+  "genre": "R&B",
+  "durationSeconds": 210
+}
+```
+
+| Method | Endpoint | Action |
+| --- | --- | --- |
+| GET | `/api/songs` | List songs |
+| GET | `/api/songs/{id}` | Get one song |
+| POST | `/api/songs` | Add a song |
+| PUT | `/api/songs/{id}` | Update a song |
+| DELETE | `/api/songs/{id}` | Delete a song |
+
+Use the ID returned when creating a song for subsequent requests. See the [API notes](docs/api-contract.md) for response behaviour and current limitations.
+
+## Development status
+
+The song API is implemented in source. A clean build and database-backed walkthrough still need verification; request validation, broader automated tests and authentication are upcoming work. The current backend is intended for local development.
+
+For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
+
+## Explore the project
+
+- [Architecture](docs/architecture.md)
+- [Database design](docs/database-design.md)
+- [Development guide](docs/development-guide.md)
+- [Contributing](CONTRIBUTING.md)
