@@ -4,7 +4,7 @@ The structure follows Finme's sprint issues, acceptance criteria and documentati
 
 | Sprint | Goal | Issues | Status |
 | --- | --- | --- | --- |
-| 1 | Reproducible, validated and tested song API | [#2](https://github.com/Unathi07/sonara/issues/2), [#3](https://github.com/Unathi07/sonara/issues/3), [#4](https://github.com/Unathi07/sonara/issues/4) | Ready to begin |
+| 1 | Reproducible, validated and tested song API | [#2](https://github.com/Unathi07/sonara/issues/2), [#3](https://github.com/Unathi07/sonara/issues/3), [#4](https://github.com/Unathi07/sonara/issues/4) | In progress; setup and validation verified, broader tests next |
 | 2 | Searchable catalogue and playlists | [#5](https://github.com/Unathi07/sonara/issues/5), [#6](https://github.com/Unathi07/sonara/issues/6) | Backlog |
 | 3 | Mobile-friendly library and playlist interface | [#7](https://github.com/Unathi07/sonara/issues/7), [#8](https://github.com/Unathi07/sonara/issues/8) | Backlog |
 | 4 | Accounts and personal-library ownership | [#9](https://github.com/Unathi07/sonara/issues/9), [#10](https://github.com/Unathi07/sonara/issues/10) | Backlog |

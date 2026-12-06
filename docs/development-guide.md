@@ -78,13 +78,13 @@ The new database uses the current `.env` settings. Normal shutdown does not need
 
 ## Verify the setup
 
-With the database running, build and run the existing context-load test:
+With the database running, build and run the context-load and song-validation tests:
 
 ```sh
 sh mvnw -B verify
 ```
 
-PowerShell: `.\mvnw.cmd -B verify`. This test uses the database in `.env`; it is not isolated. Broader API/service tests remain tracked in [#4](https://github.com/Unathi07/sonara/issues/4).
+PowerShell: `.\mvnw.cmd -B verify`. These tests use the database in `.env`; SongValidationTests rolls back its data changes, but the database instance is shared. Broader API/service tests remain tracked in [#4](https://github.com/Unathi07/sonara/issues/4).
 
 For a repeatable setup walkthrough, with Python 3 installed:
 
@@ -92,9 +92,9 @@ For a repeatable setup walkthrough, with Python 3 installed:
 python3 ../scripts/verify_setup.py
 ```
 
-Windows: `py -3 ../scripts/verify_setup.py`. The script launches the built jar on port 18080, creates a fictional song, verifies list/get/update, stops the app, removes and recreates the database container without removing its volume, restarts the app, verifies the song persisted, and deletes it. It requires unset DB_* shell variables so it checks `.env` loading directly. Run it only with a disposable local database and no other Sonara process: it restarts the database container. It leaves the database running and writes application logs to `target/setup-smoke.log`.
+Windows: `py -3 ../scripts/verify_setup.py`. The script launches the built jar on port 18080, creates a fictional song, verifies list/get/update, checks invalid-update and submitted-ID rejection, stops the app, removes and recreates the database container without removing its volume, restarts the app, verifies the song persisted, deletes it, and checks that repeating the delete returns 404. It requires unset DB_* shell variables so it checks `.env` loading directly. Run it only with a disposable local database and no other Sonara process: it restarts the database container. It leaves the database running and writes application logs to `target/setup-smoke.log`.
 
-The **Developer setup** GitHub Actions workflow runs this same build and walkthrough against a fresh disposable Compose database. CI removes its own database volume at the end. This verifies setup and persistence; it does not complete all of Sprint 1's validation and test work.
+The **Developer setup** GitHub Actions workflow runs this same build and walkthrough against a fresh disposable Compose database. CI removes its own database volume at the end. This verifies setup, request validation and persistence; broader coverage and test/CI improvements remain Sprint 1 task #4.
 
 For manual requests, open the repository's `songs.http` in an HTTP-capable IDE. Use each created song's returned ID rather than the file's example IDs.
 

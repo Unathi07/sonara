@@ -111,7 +111,7 @@ Use the ID returned when creating a song for subsequent requests. See the [API n
 
 ## Development status
 
-The song API and Docker-managed development setup have passed a Java 21 build, the existing context-load test, and a database-backed CRUD/restart walkthrough in [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47716489760). Verification ran on Linux; Windows commands are documented but have not been exercised in that check. Request validation, broader automated tests and authentication are upcoming work. The current backend is intended for local development.
+The song API and Docker-managed development setup have passed a Java 21 build, the existing context-load test, and a database-backed CRUD/restart walkthrough in [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47716489760). Verification ran on Linux; Windows commands are documented but have not been exercised in that check. Request validation and consistent API errors are implemented and verified in [PR #14](https://github.com/Unathi07/sonara/pull/14), including 65 validation cases. Broader test coverage and authentication remain upcoming work. The current backend is intended for local development.
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 
