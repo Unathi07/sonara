@@ -1,72 +1,114 @@
 # Development guide
 
-These steps describe the current source configuration. Completing and verifying a clean setup is [#2](https://github.com/Unathi07/sonara/issues/2); the planning review did not execute the application.
+These instructions are for developers running their own local copy. People using the future deployed Sonara website or app will not install Java, Docker or PostgreSQL.
 
 ## Requirements
 
 - Git
-- JDK 21 (confirm `java -version` and JAVA_HOME)
-- Local PostgreSQL server reachable at localhost:5432
-- Network access for the Maven Wrapper and dependencies
+- JDK 21: check both `java -version` and `JAVA_HOME`; the Maven Wrapper uses JAVA_HOME when set
+- Docker Desktop running, or Docker Engine with Compose v2 supporting `up --wait`
+- Network access for the Maven Wrapper, dependencies and PostgreSQL image
 
-The POM currently declares Spring Boot 4.1.1. Verify dependency resolution before changing that version. The wrapper chooses its Maven version through `sonara/.mvn/wrapper/maven-wrapper.properties`.
+You do not need to install PostgreSQL separately or create the database manually. Docker Compose handles both. The Maven Wrapper supplies Maven; Spring Boot remains at the existing version, 4.1.1.
 
-## Clone
+## First startup
 
 ```sh
 git clone https://github.com/Unathi07/sonara.git
 cd sonara/sonara
 ```
 
-The first `sonara` is the repository; the second is the Maven application directory containing `pom.xml`.
+The first `sonara` is the repository; the second contains `pom.xml` and `compose.yaml`. Run all commands below from this second directory, including when launching the app from an IDE.
 
-## Prepare PostgreSQL
-
-Create an empty local development database named `sonara` using your PostgreSQL administration tool. The committed configuration uses the `postgres` role. Set `DB_PASSWORD` to that local role's password in your shell or IDE environment. Never commit the actual value.
-
-PowerShell:
-
-```powershell
-$env:DB_PASSWORD = "<your-local-postgres-password>"
-.\mvnw.cmd spring-boot:run
-```
-
-Linux/macOS:
+Copy the settings template once:
 
 ```sh
-export DB_PASSWORD='<your-local-postgres-password>'
+cp .env.example .env
+```
+
+In PowerShell, use `Copy-Item .env.example .env` instead. Open `.env` and replace the DB_PASSWORD placeholder with a long alphanumeric local password before starting the database. Keep this file out of Git; `.gitignore` already excludes it.
+
+Both Compose and Spring read `.env`. It must use plain, unquoted `KEY=value` lines. Avoid quotes, dollar signs, backslashes, inline comments and `export` statements, because Compose and Java properties have different escaping rules. Normal shell/IDE environment values override the file: remove old DB_* overrides if you want to use the template values.
+
+```sh
+docker compose up -d --wait db
 sh mvnw spring-boot:run
 ```
 
-Use a disposable development database. Hibernate currently updates its schema automatically. There is no .env loader configured: a .env file alone will not set the application's environment.
+On Windows, replace `sh mvnw spring-boot:run` with `.\mvnw.cmd spring-boot:run`.
 
-## Manual walkthrough
+Compose creates the `sonara` database, sets the configured role/password and waits for PostgreSQL's readiness check. Spring connects using the same file and creates/updates the song table through Hibernate. Database migrations remain future work; use a disposable development database.
 
-Open the root `songs.http` in an HTTP-capable IDE, or call the API with an HTTP client. Create a song, capture its returned ID, then use that ID for get/update/delete; the file's hard-coded IDs are examples. Confirm persisted data after restarting.
+Call `http://localhost:8080/api/songs` with an HTTP client. An empty database returns `[]`. The app currently serves an API; the web interface is planned.
 
-## Tests
+## Settings
 
-From the Maven directory, with the development database environment configured:
+| Setting | Default / purpose |
+| --- | --- |
+| DB_PASSWORD | Required; choose locally in `.env` |
+| DB_NAME | `sonara` |
+| DB_USER | `postgres` |
+| DB_PORT | `5432`; change in `.env` if the host port is occupied |
+| DB_HOST | App defaults to `localhost`; normally leave unset for Compose |
 
-```powershell
-.\mvnw.cmd test
-```
+The database port is published only on `127.0.0.1`. Data lives in the Compose project's `postgres_data` volume, independently of its container. PostgreSQL is kept on major version 17; the image tag receives patch updates.
 
-Or:
+PostgreSQL applies the initial role, password and database name only when creating an empty data volume. Editing these settings after first startup does not modify an existing database. Restore the original settings, or deliberately reset a disposable database as described below.
+
+## Stop and restart
+
+Stop Sonara with Ctrl+C, then:
 
 ```sh
-sh mvnw test
+docker compose down
 ```
 
-Only a generated Spring context-load test exists today. It uses the application configuration and can require a reachable database; it does not prove song CRUD works. Isolated integration tests and CI are tracked in [#4](https://github.com/Unathi07/sonara/issues/4).
+This removes the database container and network while keeping song data. To resume, run the same database and app startup commands; do not overwrite `.env`.
 
-## Common blockers
+### Optional: reset disposable data
 
-- **Java mismatch:** check JAVA_HOME and that the running JDK is 21.
-- **Dependency resolution:** capture the Maven error and verify the declared version/repositories.
-- **Database connection refused:** start PostgreSQL; check port and database name.
-- **Password authentication failed:** set DB_PASSWORD in the same shell/IDE process that launches Java.
-- **Port 8080 unavailable:** stop the conflicting process or use a temporary SERVER_PORT environment value.
-- **Cannot open the app on a phone:** this repository has an API, no public/mobile UI yet. Planning and code review can happen through chat and GitHub; a browser-accessible app requires the frontend and deployment work.
+**This deletes every local song stored in this Compose database.** Use only when you deliberately want a fresh development database. Stop Sonara first:
 
-Record the exact commands, results and unresolved limitations in the setup issue.
+```sh
+docker compose down --volumes
+docker compose up -d --wait db
+```
+
+The new database uses the current `.env` settings. Normal shutdown does not need `--volumes`.
+
+## Verify the setup
+
+With the database running, build and run the existing context-load test:
+
+```sh
+sh mvnw -B verify
+```
+
+PowerShell: `.\mvnw.cmd -B verify`. This test uses the database in `.env`; it is not isolated. Broader API/service tests remain tracked in [#4](https://github.com/Unathi07/sonara/issues/4).
+
+For a repeatable setup walkthrough, with Python 3 installed:
+
+```sh
+python3 ../scripts/verify_setup.py
+```
+
+Windows: `py -3 ../scripts/verify_setup.py`. The script launches the built jar on port 18080, creates a fictional song, verifies list/get/update, stops the app, removes and recreates the database container without removing its volume, restarts the app, verifies the song persisted, and deletes it. It requires unset DB_* shell variables so it checks `.env` loading directly. Run it only with a disposable local database and no other Sonara process: it restarts the database container. It leaves the database running and writes application logs to `target/setup-smoke.log`.
+
+The **Developer setup** GitHub Actions workflow runs this same build and walkthrough against a fresh disposable Compose database. CI removes its own database volume at the end. This verifies setup and persistence; it does not complete all of Sprint 1's validation and test work.
+
+For manual requests, open the repository's `songs.http` in an HTTP-capable IDE. Use each created song's returned ID rather than the file's example IDs.
+
+## Troubleshooting
+
+- **Docker not running / missing Compose:** start Docker Desktop, or check Engine access and `docker compose version`.
+- **Java release 21 not supported:** point JAVA_HOME at a JDK 21 installation; check `sh mvnw -version` (Windows: `.\mvnw.cmd -version`).
+- **Dependency download fails:** check network/proxy settings and capture the Maven error before changing dependency versions.
+- **Port 5432 occupied:** change DB_PORT in `.env`, then run `docker compose up -d --wait db` again. Restart Sonara to read the new value.
+- **Database not ready:** run `docker compose ps` and `docker compose logs db`. The startup command waits for readiness and fails if it times out.
+- **Connection refused:** run from the Maven directory, check Compose is healthy and remove stale DB_HOST/DB_PORT shell or IDE overrides.
+- **Password authentication failed:** check `.env` and stale DB_PASSWORD overrides. If you changed the password after first startup, the existing volume still uses the original one.
+- **Port 8080 occupied:** stop the conflicting app or set SERVER_PORT in the launching shell/IDE. The smoke check independently uses 18080.
+- **Root URL returns 404:** the current API endpoint is `/api/songs`; the website is not implemented yet.
+- **Phone cannot open localhost:** localhost refers to the device running the app. This development setup does not publish a public site; GitHub planning/review still works from your phone.
+
+Do not share `.env` or resolved `docker compose config` output, which can contain your password. Record exact commands and results in [setup issue #2](https://github.com/Unathi07/sonara/issues/2).
