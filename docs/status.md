@@ -6,7 +6,7 @@ Reviewed: 7 December 2026 (Africa/Johannesburg). Source baseline: `f16bd954adaa6
 
 **Current stage:** song API and reproducible developer setup verified; continuing the backend foundation.
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
-**Next task:** [#3](https://github.com/Unathi07/sonara/issues/3) — validate song requests and return consistent API errors.
+**In progress:** [#3](https://github.com/Unathi07/sonara/issues/3) — request validation and consistent API errors.
 
 The original review read source only. The [Developer setup run](https://github.com/Unathi07/sonara/actions/runs/47716489760) passed Compose startup, `sh mvnw -B verify`, song create/list/read/update/delete and persistence across app restart and database container recreation on Java 21/Linux. Windows commands are documented but not runtime-tested. Sprint 1 still includes #3 and #4; no sprint is marked complete.
 
@@ -18,8 +18,8 @@ The original review read source only. The [Developer setup run](https://github.c
 | Missing get/update IDs | Implemented in source | Controller returns 404 when service returns empty Optional |
 | Manual requests | Present | Root songs.http; not executed during review |
 | Build/startup | Verified on Linux | Java 21, Spring Boot 4.1.1; Maven verify and Compose setup check passed |
-| Input validation | Planned | Dependency exists, but no request constraints or @Valid use |
-| Error handling | Partial | No shared error contract; missing-delete policy is not explicit |
+| Input validation | In progress | Request DTO and @Valid with required names, length limits and positive duration; verification pending |
+| Error handling | In progress | Shared API errors; missing-song reads, updates and deletes return 404; verification pending |
 | Automated tests | Minimal | Generated contextLoads test and setup CI smoke check pass; broader API/service coverage remains #4 |
 | Search and playlists | Planned | No implementation yet |
 | Frontend | Planned | No implementation yet |

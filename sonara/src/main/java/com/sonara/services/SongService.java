@@ -1,11 +1,12 @@
 package com.sonara.services;
 
+import com.sonara.exceptions.SongNotFoundException;
 import com.sonara.models.Song;
 import com.sonara.models.SongRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Handles operations related to songs
@@ -23,26 +24,26 @@ public class SongService {
         return songRepository.findAll();
     }
 
-    public Optional<Song> getSongById(Long Id) {
-        return songRepository.findById(Id);
+    public Song getSongById(Long id) {
+        return songRepository.findById(id).orElseThrow(() -> new SongNotFoundException(id));
     }
 
     public Song createSong(Song song) {
         return songRepository.save(song);
     }
 
+    @Transactional
     public void deleteSong(Long id) {
-        songRepository.deleteById(id);
+        songRepository.delete(getSongById(id));
     }
 
-    public Optional<Song> updateSong(Long id, Song updatedSong) {
-        return songRepository.findById(id)
-                .map(existingSong -> {
-                    existingSong.setTitle(updatedSong.getTitle());
-                    existingSong.setArtist(updatedSong.getArtist());
-                    existingSong.setGenre(updatedSong.getGenre());
-                    existingSong.setDurationSeconds(updatedSong.getDurationSeconds());
-                    return songRepository.save(existingSong);
-                });
+    @Transactional
+    public Song updateSong(Long id, Song updatedSong) {
+        Song existingSong = getSongById(id);
+        existingSong.setTitle(updatedSong.getTitle());
+        existingSong.setArtist(updatedSong.getArtist());
+        existingSong.setGenre(updatedSong.getGenre());
+        existingSong.setDurationSeconds(updatedSong.getDurationSeconds());
+        return songRepository.save(existingSong);
     }
 }

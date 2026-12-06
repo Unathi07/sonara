@@ -1,7 +1,9 @@
 package com.sonara.controllers;
 
 import com.sonara.models.Song;
+import com.sonara.requests.SongRequest;
 import com.sonara.services.SongService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,14 +31,12 @@ public class SongController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Song> getSongById(@PathVariable Long id) {
-        return songService.getSongById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(songService.getSongById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Song> createSong(@RequestBody Song song) {
-        Song savedSong = songService.createSong(song);
+    public ResponseEntity<Song> createSong(@Valid @RequestBody SongRequest request) {
+        Song savedSong = songService.createSong(toSong(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(savedSong);
     }
 
@@ -47,9 +47,11 @@ public class SongController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Song> updateSong(@PathVariable Long id, @RequestBody Song updatedSong) {
-        return songService.updateSong(id, updatedSong)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public ResponseEntity<Song> updateSong(@PathVariable Long id, @Valid @RequestBody SongRequest request) {
+        return ResponseEntity.ok(songService.updateSong(id, toSong(request)));
+    }
+
+    private Song toSong(SongRequest request) {
+        return new Song(request.title(), request.artist(), request.genre(), request.durationSeconds());
     }
 }

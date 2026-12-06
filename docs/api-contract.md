@@ -1,37 +1,73 @@
-# Current song API
+# Song API
 
-Base URL for local development: `http://localhost:8080`. Source: `SongController` and `SongService`. Runtime responses have not been exercised during this planning review.
+Base URL for local development: `http://localhost:8080`. The current API is for local development and does not have authentication or library ownership yet.
 
-| Method | Path | Behaviour in source |
-| --- | --- | --- |
-| GET | /api/songs | Return all songs (200); no pagination |
-| GET | /api/songs/{id} | Return song (200), or 404 when absent |
-| POST | /api/songs | Save supplied song; return 201 with saved entity |
-| PUT | /api/songs/{id} | Replace title, artist, genre and duration; 200 or 404 |
-| DELETE | /api/songs/{id} | Delegate to repository; controller returns 204 on success |
+| Method | Path | Success | Missing song |
+| --- | --- | --- | --- |
+| GET | `/api/songs` | 200 with a JSON array; no pagination | Not applicable |
+| GET | `/api/songs/{id}` | 200 with the song | 404 with an API error |
+| POST | `/api/songs` | 201 with the saved song and generated ID | Not applicable |
+| PUT | `/api/songs/{id}` | 200 with the updated song; ID unchanged | 404 with an API error |
+| DELETE | `/api/songs/{id}` | 204 with no response body | 404 with an API error |
 
-Example create/update body:
+## Create and update requests
 
 ```json
 {
-  "title": "Best Part",
-  "artist": "Daniel Caesar",
-  "genre": "R&B",
-  "durationSeconds": 210
+  "title": "Fictional Demo",
+  "artist": "Demo Artist",
+  "genre": "Soul",
+  "durationSeconds": 180
 }
 ```
 
-Responses serialize song metadata including the generated `id`. Source does not currently declare a Location header on creation.
+| Field | Rules |
+| --- | --- |
+| title | Required; nonblank text; at most 255 characters |
+| artist | Required; nonblank text; at most 255 characters |
+| genre | Optional text; at most 255 characters; omitted or null is allowed |
+| durationSeconds | Required positive JSON integer, from 1 through 2147483647 |
+| id | Response field only; including it in a request, even null, returns 400 |
 
-## Current limitations
+Unknown request fields return 400 to catch misspellings. Fractional, quoted, boolean and out-of-range durations are rejected instead of being coerced. Values are stored as supplied; names are not automatically trimmed. An empty genre is allowed.
 
-- No request DTOs, validation annotations or @Valid use.
-- No explicitly implemented authentication/ownership.
-- No standard error payload.
-- Missing-delete behaviour is delegated to the repository and needs an explicit tested policy.
-- No search, filters, pagination or playlists.
-- `songs.http` is a manual example file, not an automated test suite. Its zero-duration example must be revisited when positive-duration validation is added.
+PUT replaces all four editable fields, so title, artist and durationSeconds are still required. Omitting genre on PUT clears it. PATCH is not implemented. Invalid input returns 400 before any database change, including when the target song ID does not exist. GET/PUT/DELETE of a valid numeric but absent ID return 404; a malformed or out-of-range ID returns 400.
 
-## Planned contract updates
+Responses include the generated `id`, title, artist, genre and durationSeconds. POST does not currently include a Location header. Existing records are not rewritten or retrospectively validated by this change; updates must satisfy the new request rules. These text limits fit the current JPA string columns, so no schema migration is required.
 
-[#3](https://github.com/Unathi07/sonara/issues/3) defines request rules and errors. [#5](https://github.com/Unathi07/sonara/issues/5) defines search/pagination. [#6](https://github.com/Unathi07/sonara/issues/6) defines playlist endpoints. [#9](https://github.com/Unathi07/sonara/issues/9) defines authentication and ownership. Update this document alongside those implementations.
+## Errors
+
+Errors handled by the API use the same JSON structure:
+
+```json
+{
+  "status": 400,
+  "message": "Invalid song details",
+  "errors": {
+    "title": "Title must not be blank",
+    "durationSeconds": "Duration must be greater than zero"
+  }
+}
+```
+
+The errors object contains actionable messages keyed by field. It is empty for errors that do not belong to an individual validated field. Malformed JSON, missing bodies, invalid types, submitted IDs and unknown fields return 400 with guidance about the accepted request shape. Path conversion failures have an `id` message.
+
+A missing song returns:
+
+```json
+{
+  "status": 404,
+  "message": "Song with ID 123 was not found",
+  "errors": {}
+}
+```
+
+Deleting an existing song returns 204; deleting it again returns 404. Unsupported HTTP methods return 405 in the shared error format and retain the Allow header. Unexpected server failures return a generic 500 message; exception messages and stack traces are not sent to clients.
+
+## Verification and remaining work
+
+`SongValidationTests` exercises valid create/update, invalid input on both endpoints, ID protection, missing-song behaviour, deletion, malformed path IDs and the shared error contract against the Compose PostgreSQL database. Tests roll back their database changes. The setup walkthrough also checks invalid updates and ID rejection through the running HTTP server, then verifies persistence after restart.
+
+Run `sh mvnw -B verify` from the Maven application directory with the Compose database running. Use `.\mvnw.cmd -B verify` on Windows. The root `songs.http` provides manual examples; use IDs returned by your own create requests for successful read/update/delete calls.
+
+[#4](https://github.com/Unathi07/sonara/issues/4) covers broader test/CI work. Search and pagination (#5), playlists (#6), and authentication/ownership (#9) remain planned.
