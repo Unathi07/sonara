@@ -99,11 +99,26 @@ class SongValidationTests {
                 valid.replace("180", "2147483648"), valid.replace("180", "true"),
                 valid.replace("Demo Song", "x".repeat(256)),
                 valid.replace("Demo Artist", "x".repeat(256)),
+                valid.replace("\"Demo Song\"", "123"),
+                valid.replace("\"Demo Song\"", "true"),
+                valid.replace("\"Demo Artist\"", "123"),
+                valid.replace("}", ",\"genre\":false}"),
                 valid.replace("}", ",\"genre\":\"" + "x".repeat(256) + "\"}"),
                 valid.replace("}", ",\"id\":123456}"),
                 valid.replace("}", ",\"id\":null}"),
                 valid.replace("}", ",\"duratonSeconds\":180}")
         ).map(body -> Arguments.of(method, body)));
+    }
+
+    @Test
+    void acceptsTextLengthBoundaryAndPositiveDurationBoundary() throws Exception {
+        String text = "x".repeat(255);
+        String body = "{\"title\":\"" + text + "\",\"artist\":\"" + text
+                + "\",\"genre\":\"" + text + "\",\"durationSeconds\":1}";
+        mvc.perform(post("/api/songs").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value(text))
+                .andExpect(jsonPath("$.durationSeconds").value(1));
     }
 
     @Test
