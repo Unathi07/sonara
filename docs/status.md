@@ -4,12 +4,12 @@ Updated: 7 December 2026 (Africa/Johannesburg). Implementation includes the veri
 
 ## At a glance
 
-**Current stage:** Playlists and migrations are merged; accounts/ownership (#9) are implemented on this feature branch, verification in progress.
+**Current stage:** Song/search API, playlists, migrations and session accounts/private-library ownership are implemented. The journal and frontend remain planned.
 **Product:** Sonara - Remember what the music meant to you.
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
 **Validation implementation:** [PR #14](https://github.com/Unathi07/sonara/pull/14) for [#3](https://github.com/Unathi07/sonara/issues/3); 66 tests and the live-server walkthrough passed.
 **Testing implementation:** [PR #15](https://github.com/Unathi07/sonara/pull/15) for [#4](https://github.com/Unathi07/sonara/issues/4); 73 tests and both CI jobs passed.
-**Active task:** #9 — session accounts, personal-library ownership, legacy-data policy and two-user security tests.
+**Next product task:** #7 — responsive journal shell and Library; account/playlist screens follow in #10/#8.
 **Search implementation:** [PR #27](https://github.com/Unathi07/sonara/pull/27), merged after owner approval; [88 tests and both CI jobs passed](https://github.com/Unathi07/sonara/actions/runs/47826990961).
 
 The original review read source only. The [Developer setup run](https://github.com/Unathi07/sonara/actions/runs/47716489760) passed Compose startup, `sh mvnw -B verify`, song create/list/read/update/delete and persistence across app restart and database container recreation on Java 21/Linux. Windows commands are documented but not runtime-tested. The [validation run](https://github.com/Unathi07/sonara/actions/runs/47719002670) also passed all 65 song-validation cases plus the context-load test, and live-server ID rejection, failed-update preservation, deletion and restart checks. The [isolated-test run](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed all 73 tests with zero failures/errors/skips and the separate Compose persistence walkthrough. Reports and logs were uploaded successfully. This completes the Sprint 1 acceptance checks; Windows remains documented but not runtime-tested.
@@ -28,7 +28,7 @@ The original review read source only. The [Developer setup run](https://github.c
 | Song search | Done — #5 | PR #27 merged; 15 new search cases, 88 total tests and Compose walkthrough passed |
 | Playlists | Done - #6 | Verified and merged in PR #28 |
 | Frontend | Planned | No implementation yet |
-| Accounts/ownership | Implemented, verification in progress - #9 | BCrypt, sessions/CSRF, owned libraries and legacy policy |
+| Accounts/ownership | Implemented and verified - #9 | PR #30; BCrypt, sessions/CSRF, private libraries, two-user tests and explicit legacy ownership policy |
 | Core journal | Planned - #16 | Multiple dated private entries per song; entry ratings/notes preserve changing feelings |
 | Personal tags/feed | Planned - #19, #20 | Owner-defined tags and date/song/note/tag search on the journal home |
 | Quick logging | Planned - #25 | Compact + Log a song flow with draft/retry handling |
@@ -63,4 +63,4 @@ The owner approved the second homey desktop/mobile concept: warm cream, charcoal
 
 Core journal entries/tags/timeline/quick logging are now first-release scope. Accounts/ownership and versioned migrations precede private data. #11 is migration setup; #24 owns release-wide verification, avoiding a dependency cycle. Spotify export remains access-gated and does not block an independent journal release. Listen later and memories are enhancements; selected story cards come later.
 
-The next implementation is #6; search #5 is verified and merged. All new UI/journal capabilities are planned, not implemented. No dates, collaborators, hosting purchases or actual Spotify account connections are assumed by this plan.
+Playlists (#6), migrations (#11) and accounts (#9) are implemented and verified; the next planned implementation is #7. All new UI/journal capabilities are planned, not implemented. No dates, collaborators, hosting purchases or actual Spotify account connections are assumed by this plan.

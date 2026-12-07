@@ -27,8 +27,8 @@ There is currently no frontend or journal model; accounts and ownership are impl
 ## Planned product and delivery decisions
 
 - The approved product is a private music journal; its brand/screen requirements are in [design-brief.md](design-brief.md) and acceptance scope is in [product-plan.md](product-plan.md).
-- Sprint 2: implement catalogue search/pagination and ordered playlist foundations (#5/#6).
-- Sprint 3: introduce migrations (#11) before accounts/ownership (#9). Release-wide checks are separately tracked in #24.
+- Sprint 2: catalogue search/pagination and playlist foundations (#5/#6) are implemented.
+- Sprint 3: Flyway migrations (#11) and session accounts/ownership (#9) are implemented. Release-wide checks remain in #24.
 - Sprint 4: choose the frontend approach in #7 and build the responsive shell/library, account UI (#10) and life soundtracks (#8).
 - Sprint 5: add owned dated entries (#16), personal tags (#19), timeline/search (#20) and quick capture (#25).
 - Sprint 6: memories (#21), Listen later (#22) and access-gated Spotify export (#17).

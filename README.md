@@ -37,7 +37,7 @@ The approved experience is a calm, homey music journal that works on a phone or 
 
 Private notes stay private. Later, selected story cards may be deliberately shared. Core journaling will work without Spotify; the integration is access-gated.
 
-Playlist foundations are available in the backend on this feature branch; the journal, owned collections and responsive interface are planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
+The backend implements owned playlists and account-scoped libraries. The journal and responsive interface are planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
 
 ## Built with
 
@@ -123,7 +123,7 @@ Playlists use `/api/playlists`, with append/remove/reorder membership endpoints.
 
 The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47826990961) passed 88 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1, catalogue search, playlists (PR #28) and migration foundations (PR #29) are verified and merged. Accounts/ownership (#9) are implemented on this branch with verification in progress. Flyway manages schema changes and Hibernate validates them; account-scoped library access is documented in [Accounts](docs/accounts.md). Journal and web-interface work follow in the roadmap.
+The song API, owned playlists ([PR #28](https://github.com/Unathi07/sonara/pull/28)), Flyway migrations ([PR #29](https://github.com/Unathi07/sonara/pull/29)) and session accounts ([PR #30](https://github.com/Unathi07/sonara/pull/30)) are implemented. [Account verification](https://github.com/Unathi07/sonara/actions/runs/47848204385) passed 151 tests; runtime evidence and walkthrough results are recorded in the PR. Start with [auth.http](auth.http) and the [account/session guide](docs/accounts.md). The next product task is the responsive shell and Library (#7).
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 
