@@ -1,0 +1,55 @@
+# Testing explained
+
+## Run the tests
+
+From the Maven application directory (`sonara/` inside the repository), with JDK 21 and Docker running:
+
+```sh
+sh mvnw -B verify
+```
+
+Windows PowerShell: `.\mvnw.cmd -B verify`.
+
+No `.env`, database password or running Compose database is required for these tests. The first run downloads Maven/dependencies and the PostgreSQL image. Docker is required for the database tests: they fail instead of silently skipping checks or connecting elsewhere when Docker is unavailable.
+
+## How the database stays separate
+
+`PostgresTestConfiguration` creates a PostgreSQL 17 container named internally by Testcontainers, with a `sonara_test` database, generated credentials and a random host port. It does not mount the developer's Compose volume, and reuse is disabled.
+
+`@ServiceConnection` tells Spring to use that container's JDBC connection ahead of database properties from `.env`, the shell or the test profile. The test profile has deliberately unusable fallback credentials/URL so forgetting the container configuration does not select a developer database. The connection test verifies that the real JDBC connection uses the container's database and mapped port.
+
+All database test classes extend PostgresIntegrationTest. This supplies the test profile, MockMvc and shared configuration. Spring can cache the application context and container across these classes. Spring starts the container before the application beans and stops it after those beans are destroyed; it is not stopped prematurely between test classes.
+
+Validation tests use transaction rollback. The committed API tests have no outer test transaction: each API operation must commit before a separate SQL query checks it. They delete test rows before and after each test. These tests run sequentially; do not enable parallel database execution without providing separate schemas or instances.
+
+## What each file does
+
+| File | Purpose |
+| --- | --- |
+| `sonara/pom.xml` | Test-only Spring Boot/Testcontainers dependencies; existing BOM manages compatible versions |
+| `support/PostgresTestConfiguration.java` | Temporary PostgreSQL bean and automatic connection |
+| `support/PostgresIntegrationTest.java` | Shared integration-test annotations and configuration |
+| `src/test/resources/application-test.properties` | Test-only schema lifecycle and unusable fallback connection |
+| `SonaraApplicationTests.java` | Prove the application is connected to the test container |
+| `SongValidationTests.java` | Existing input/ID/error checks, now on isolated PostgreSQL |
+| `SongApiTests.java` | Empty/multiple-song lists, committed CRUD, unrelated-record preservation and failed-operation checks |
+| `SongApiErrorTests.java` | Simulated unexpected service failure returns a generic 500 without internal details |
+
+Java test paths above are under `sonara/src/test/java/com/sonara/` unless explicitly stated. No production application classes or database schema are changed by this testing task.
+
+## Example: prove an update was saved
+
+A test creates a fictional song through POST, captures its generated ID, sends PUT with a new title/artist/genre/duration, and then reads the row with JdbcTemplate. The SQL query checks all edited fields in PostgreSQL. The test then fetches the song again through GET, deletes it, and checks both the database and the missing-song response.
+
+This catches problems that checking only an HTTP status or a Java object could miss, such as reporting success without persisting the edit.
+
+## GitHub Actions
+
+The workflow is `.github/workflows/developer-setup.yml` and appears as **Tests and developer setup** in GitHub.
+
+1. **Isolated PostgreSQL tests:** install Java 21, restore Maven caches, run Maven verify with Testcontainers and upload test reports. The job intentionally supplies unusable SPRING_DATASOURCE_* values and does not create `.env`; passing proves that container connection details take priority. Only Maven's initial distribution download is retried. A failed test suite is not retried automatically.
+2. **Compose startup and restart persistence:** after tests succeed, download the exact tested jar, create disposable `.env` settings, start a separate Compose database, and run the real-server walkthrough. That script checks valid and invalid requests and data persistence after app restart/container recreation. Cleanup removes only this CI run's Compose volume.
+
+The second job uses the tested jar instead of building a different copy. Reports and application walkthrough logs are downloadable from the run's Artifacts section for seven days; the jar is retained for one day. Review the job logs if dependency/image downloads fail before tests start. Application behavior is checked on Java 21/Linux; Windows commands are documented but not runtime-tested in CI.
+
+For the Compose walkthrough on your own machine, follow the separate setup steps in the development guide and use a disposable development database. Its persistence checks deliberately recreate the Compose database container while retaining its volume; they are separate from the isolated Maven test suite.

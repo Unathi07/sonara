@@ -1,4 +1,4 @@
-name: Developer setup
+name: Tests and developer setup
 
 on:
   pull_request:
@@ -10,33 +10,89 @@ permissions:
   contents: read
 
 jobs:
-  postgres-setup:
+  tests:
+    name: Isolated PostgreSQL tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: sonara
+    # These unusable connection settings prove @ServiceConnection overrides
+    # developer/environment connections. This job has no .env or Compose database.
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:1/must_not_be_used
+      SPRING_DATASOURCE_USERNAME: unused
+      SPRING_DATASOURCE_PASSWORD: unused
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: sonara/pom.xml
-      - name: Prepare disposable local settings
+      - name: Cache the Maven Wrapper distribution
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('sonara/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Prepare Maven Wrapper
+        # Retry only its network bootstrap, never a failed test suite.
         run: |
-          python3 - <<'PY'
+          for attempt in 1 2 3; do
+            if sh mvnw -B -version; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 5
+          done
+      - name: Run the Java 21 test suite with temporary PostgreSQL
+        run: sh mvnw -B -ntp verify
+      - name: Preserve test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: sonara/target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Share the tested application with the setup walkthrough
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tested-sonara
+          path: sonara/target/sonara-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  developer-setup:
+    name: Compose startup and restart persistence
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sonara
+    env:
+      COMPOSE_PROJECT_NAME: sonara-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: tested-sonara
+          path: sonara/target
+      - name: Prepare disposable Compose settings
+        run: |
+          python3 - <<'PYTHON'
           from pathlib import Path
           import secrets
           text = Path('.env.example').read_text()
           Path('.env').write_text(text.replace('replace-with-your-local-password', secrets.token_hex(24)))
-          PY
+          PYTHON
       - name: Start PostgreSQL and wait for readiness
         run: docker compose up -d --wait db
-      - name: Build and run existing tests
-        run: sh mvnw -B verify
-      - name: Verify song CRUD and persistence across app and database recreation
+      - name: Verify real-server CRUD and persistence after app and database recreation
         run: python3 ../scripts/verify_setup.py
       - name: Show failure diagnostics
         if: failure()
@@ -44,6 +100,14 @@ jobs:
           docker compose ps
           docker compose logs --no-color db
           if [ -f target/setup-smoke.log ]; then cat target/setup-smoke.log; fi
-      - name: Remove disposable CI database
+      - name: Preserve application walkthrough logs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: setup-walkthrough-log
+          path: sonara/target/setup-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Remove only this CI run's disposable database
         if: always()
         run: docker compose down --volumes

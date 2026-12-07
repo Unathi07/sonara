@@ -7,7 +7,7 @@ Reviewed: 7 December 2026 (Africa/Johannesburg). Source baseline: `f16bd954adaa6
 **Current stage:** reproducible setup, song request validation and shared API errors verified; continuing Sprint 1.
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
 **Validation implementation:** [PR #14](https://github.com/Unathi07/sonara/pull/14) for [#3](https://github.com/Unathi07/sonara/issues/3); 66 tests and the live-server walkthrough passed.
-**Next task:** [#4](https://github.com/Unathi07/sonara/issues/4) — broaden API/service coverage and improve test/CI isolation.
+**In progress:** [#4](https://github.com/Unathi07/sonara/issues/4) — Testcontainers isolation, committed API coverage and CI reports; verification pending.
 
 The original review read source only. The [Developer setup run](https://github.com/Unathi07/sonara/actions/runs/47716489760) passed Compose startup, `sh mvnw -B verify`, song create/list/read/update/delete and persistence across app restart and database container recreation on Java 21/Linux. Windows commands are documented but not runtime-tested. The [validation run](https://github.com/Unathi07/sonara/actions/runs/47719002670) also passed all 65 song-validation cases plus the context-load test, and live-server ID rejection, failed-update preservation, deletion and restart checks. Sprint 1 still includes #4; no sprint is marked complete.
 
@@ -21,7 +21,7 @@ The original review read source only. The [Developer setup run](https://github.c
 | Build/startup | Verified on Linux | Java 21, Spring Boot 4.1.1; Maven verify and Compose setup check passed |
 | Input validation | Verified | Request DTO and @Valid; required names, length limits, positive integer duration, ID protection and strict text types |
 | Error handling | Verified for request/missing-song cases | Shared API errors; malformed requests return 400 and missing-song reads, updates and deletes return 404; generic server failures have a safe handler |
-| Automated tests | Minimal | 65 transactional validation cases, context-load test and live-server setup check pass; broader test coverage/isolation remains #4 |
+| Automated tests | In progress | Existing validation cases moved to Testcontainers; committed API tests, connection isolation proof, safe-500 test and split CI jobs added; verification pending |
 | Search and playlists | Planned | No implementation yet |
 | Frontend | Planned | No implementation yet |
 | Accounts/ownership | Planned | Existing API is unauthenticated |
