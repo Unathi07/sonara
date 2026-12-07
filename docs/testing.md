@@ -60,6 +60,8 @@ The playlist feature extends the real-server script with collection creation, ap
 
 ## Verified result
 
+Playlist feature [run 47838966646](https://github.com/Unathi07/sonara/actions/runs/47838966646) passed on commit `535682c8ff4a9d166e1b76e7994053b25dec1f26`: 131 tests, zero failures/errors/skips, including 43 playlist cases. The second job passed real-server song/playlist behavior and preserved collection details and membership order across application restart/database-container recreation. This includes duplicate rejection, referenced-song protection and collection deletion preserving songs. Local Docker was unavailable; local Windows Maven attempts encountered cache/filesystem access errors, so no Windows runtime success is claimed. The earlier baseline follows for history.
+
 [GitHub Actions run](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed on Java 21 / Ubuntu:
 
 - `sh mvnw -B -ntp verify`: 73 tests, zero failures, errors or skips (65 validation, six committed API, one isolated-connection and one safe-500 case).

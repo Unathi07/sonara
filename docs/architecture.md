@@ -16,7 +16,9 @@ A single Spring Boot application exposes a REST API. Create/update requests are 
 | Repository | sonara/src/main/java/com/sonara/models/SongRepository.java | JPA persistence |
 | Configuration | sonara/src/main/resources/application.properties | Database connection, .env import, schema update and strict JSON settings |
 
-There is currently no frontend, account model or playlist model. Requests cannot supply entity IDs. Missing-song reads, updates and deletes throw SongNotFoundException and return a shared 404 response.
+The playlist feature in PR #28 adds `PlaylistController`, validated detail/membership/order request DTOs, transactional `PlaylistService`, playlist/membership repositories and explicit summary/detail response DTOs. `Playlist` stores collection details; `PlaylistSong` references a catalogue song and its position. Per-playlist row locks serialize mutations; database foreign keys and unique membership prevent dangling/duplicate references. Deleting a playlist removes membership only; deleting a referenced song returns 409. Three original SVG cover presets are bundled as static resources. See [Playlists](playlists.md) for the complete contract and code walkthrough.
+
+There is currently no frontend or account model. Requests cannot supply entity IDs. Missing-song reads, updates and deletes throw SongNotFoundException and return a shared 404 response. Playlist errors use the same response structure for 400/404/409 failures.
 
 ## Planned product and delivery decisions
 

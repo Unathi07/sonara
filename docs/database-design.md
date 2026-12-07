@@ -18,7 +18,7 @@ The current application uses `spring.jpa.hibernate.ddl-auto=update`. No versione
 
 ## Planned data model (not implemented)
 
-Playlist foundations are implemented on `feature/6-playlists` and pending verification/review. They add:
+Playlist foundations are implemented and verified in PR #28, pending review/merge. They add:
 
 | Table | Columns / constraints |
 | --- | --- |

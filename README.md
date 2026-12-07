@@ -122,7 +122,7 @@ Playlists use `/api/playlists`, with append/remove/reorder membership endpoints.
 
 The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47826990961) passed 88 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1 is complete. Search, filters and pagination are verified and merged in [PR #27](https://github.com/Unathi07/sonara/pull/27). Playlist foundations (#6) are implemented on `feature/6-playlists`, with integration tests and a restart walkthrough; verification and review are in progress. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
+Sprint 1 is complete. Search, filters and pagination are verified and merged in [PR #27](https://github.com/Unathi07/sonara/pull/27). Playlist foundations (#6) are implemented in [PR #28](https://github.com/Unathi07/sonara/pull/28), pending review and merge. [Java 21/PostgreSQL verification](https://github.com/Unathi07/sonara/actions/runs/47838966646) passed all 131 tests, including 43 playlist cases, and the live-server playlist/restart walkthrough. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 
