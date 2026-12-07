@@ -1,5 +1,7 @@
 # Development guide
 
+Database tables are managed by Flyway and then validated by Hibernate. Empty databases migrate automatically; a populated pre-migration database requires a backup and the explicit supported-schema adoption in [Migrations](migrations.md). Do not delete a database or enable Hibernate update to bypass a migration error.
+
 These instructions are for developers running their own local copy. People using the future deployed Sonara website or app will not install Java, Docker or PostgreSQL.
 
 ## Requirements

@@ -14,7 +14,7 @@
 
 Development defaults are PostgreSQL on localhost:5432, database sonara and user postgres; the datasource reads configurable DB_HOST/DB_PORT/DB_NAME/DB_USER and required DB_PASSWORD, with optional local .env settings. Tests receive a separate Testcontainers service connection and test-only schema lifecycle.
 
-The current application uses `spring.jpa.hibernate.ddl-auto=update`. No versioned migrations exist. SQL logging is enabled in the current development configuration.
+The application now uses Flyway V1 for the supported song/playlist schema and `spring.jpa.hibernate.ddl-auto=validate`. Existing unmanaged databases require explicit verified adoption; see [Migrations](migrations.md). SQL logging is enabled in the current development configuration.
 
 ## Planned data model (not implemented)
 

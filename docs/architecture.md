@@ -2,6 +2,8 @@
 
 ## Current application
 
+Flyway now owns schema creation/upgrades through numbered SQL under `src/main/resources/db/migration`. Hibernate validates after migrations. `DatabaseMigrations` refuses unknown unmanaged databases and requires an explicit, schema-checked adoption for the supported pre-Flyway song/playlist database. See [Migrations](migrations.md).
+
 A single Spring Boot application exposes a REST API. Create/update requests are parsed into `SongRequest` and validated before `SongController` maps their editable fields to a `Song` and delegates to `SongService`. The service uses `SongRepository` (a Spring Data JPA repository) to persist `Song` entities in PostgreSQL.
 
 | Component | Location | Responsibility |
