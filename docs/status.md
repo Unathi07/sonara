@@ -9,7 +9,7 @@ Updated: 7 December 2026 (Africa/Johannesburg). Implementation includes the veri
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
 **Validation implementation:** [PR #14](https://github.com/Unathi07/sonara/pull/14) for [#3](https://github.com/Unathi07/sonara/issues/3); 66 tests and the live-server walkthrough passed.
 **Testing implementation:** [PR #15](https://github.com/Unathi07/sonara/pull/15) for [#4](https://github.com/Unathi07/sonara/issues/4); 73 tests and both CI jobs passed.
-**Next task:** [#6](https://github.com/Unathi07/sonara/issues/6) — Ordered playlists and life-soundtrack membership.
+**Active task:** [#6](https://github.com/Unathi07/sonara/issues/6) - Ordered playlists and life-soundtrack membership, implemented on `feature/6-playlists`; checks/review pending. See [API and implementation walkthrough](playlists.md).
 **Search implementation:** [PR #27](https://github.com/Unathi07/sonara/pull/27), merged after owner approval; [88 tests and both CI jobs passed](https://github.com/Unathi07/sonara/actions/runs/47826990961).
 
 The original review read source only. The [Developer setup run](https://github.com/Unathi07/sonara/actions/runs/47716489760) passed Compose startup, `sh mvnw -B verify`, song create/list/read/update/delete and persistence across app restart and database container recreation on Java 21/Linux. Windows commands are documented but not runtime-tested. The [validation run](https://github.com/Unathi07/sonara/actions/runs/47719002670) also passed all 65 song-validation cases plus the context-load test, and live-server ID rejection, failed-update preservation, deletion and restart checks. The [isolated-test run](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed all 73 tests with zero failures/errors/skips and the separate Compose persistence walkthrough. Reports and logs were uploaded successfully. This completes the Sprint 1 acceptance checks; Windows remains documented but not runtime-tested.
@@ -26,7 +26,7 @@ The original review read source only. The [Developer setup run](https://github.c
 | Error handling | Verified for request/missing-song cases | Shared API errors; malformed requests return 400 and missing-song reads, updates and deletes return 404; generic server failures have a safe handler |
 | Automated tests | Verified on Java 21/Linux | 88 tests: 15 search cases, 65 validation cases, six committed API cases, isolated connection proof and safe-500 response; temporary PostgreSQL and split CI jobs passed |
 | Song search | Done — #5 | PR #27 merged; 15 new search cases, 88 total tests and Compose walkthrough passed |
-| Playlists | Ready — #6 | Dependencies #4 and #5 complete; next task |
+| Playlists | In progress - #6 | CRUD, original cover assets and ordered membership implemented on the feature branch; verification/review pending |
 | Frontend | Planned | No implementation yet |
 | Accounts/ownership | Planned | Existing API is unauthenticated |
 | Core journal | Planned - #16 | Multiple dated private entries per song; entry ratings/notes preserve changing feelings |

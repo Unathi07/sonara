@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Sage lines, an original Sonara cover</title>
+  <rect width="400" height="400" fill="#e4e6d9"/>
+  <path d="M40 400 V180 A160 160 0 0 1 360 180 V400" fill="#879681"/>
+  <path d="M100 400 V185 A100 100 0 0 1 300 185 V400 M160 400 V190 A40 40 0 0 1 240 190 V400"
+        fill="none" stroke="#f4e7d5" stroke-width="14"/>
+</svg>

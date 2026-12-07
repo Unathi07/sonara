@@ -17,6 +17,8 @@ The current backend provides an API to:
 - **Edit song details** as your collection changes.
 - **Remove songs** from the catalogue.
 - **Store song records in PostgreSQL** through Spring Data JPA.
+- **Create life-soundtrack playlists**, edit their context/date period and select an original cover preset.
+- **Add, remove and reorder existing songs** in those collections without duplicating catalogue records.
 
 Sonara currently manages song information. Audio playback and streaming are outside the current version.
 
@@ -34,7 +36,7 @@ The approved experience is a calm, homey music journal that works on a phone or 
 
 Private notes stay private. Later, selected story cards may be deliberately shared. Core journaling will work without Spotify; the integration is access-gated.
 
-These features are planned and are not available in the current API. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
+Playlist foundations are available in the backend on this feature branch; the journal, owned collections and responsive interface are planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
 
 ## Built with
 
@@ -114,11 +116,13 @@ Create a song with `POST /api/songs` and a JSON body:
 
 Use the ID returned when creating a song for subsequent requests. See the [API notes](docs/api-contract.md) for response behaviour and current limitations.
 
+Playlists use `/api/playlists`, with append/remove/reorder membership endpoints. See the [playlist API and code walkthrough](docs/playlists.md) and executable IntelliJ examples in [playlists.http](playlists.http). Accounts are not implemented; this remains a local development API.
+
 ## Development status
 
 The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47826990961) passed 88 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1 is complete. Search, filters and pagination are verified and merged in [PR #27](https://github.com/Unathi07/sonara/pull/27); playlist foundations (#6) are next. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
+Sprint 1 is complete. Search, filters and pagination are verified and merged in [PR #27](https://github.com/Unathi07/sonara/pull/27). Playlist foundations (#6) are implemented on `feature/6-playlists`, with integration tests and a restart walkthrough; verification and review are in progress. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 

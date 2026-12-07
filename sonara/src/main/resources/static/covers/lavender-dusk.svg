@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Lavender dusk, an original Sonara cover</title>
+  <rect width="400" height="400" fill="#e5daeb"/>
+  <circle cx="200" cy="160" r="100" fill="#aa8db8"/>
+  <path d="M0 250 Q200 140 400 250 V400 H0Z" fill="#715977"/>
+  <path d="M0 330 Q200 220 400 330" fill="none" stroke="#f5e9dc" stroke-width="18"/>
+</svg>

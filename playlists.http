@@ -1,0 +1,47 @@
+### Run locally with Sonara and PostgreSQL started. Replace IDs with your saved records.
+@baseUrl = http://localhost:8080
+@playlistId = 1
+@firstSongId = 1
+@secondSongId = 2
+
+### Create playlist (save its returned ID above)
+POST {{baseUrl}}/api/playlists
+Content-Type: application/json
+
+{"name":"Late nights","context":"Songs for quiet evenings","coverPreset":"WARM_WAVES"}
+
+### List collection details
+GET {{baseUrl}}/api/playlists?page=0&size=20
+
+### Read ordered membership
+GET {{baseUrl}}/api/playlists/{{playlistId}}
+
+### Replace details, keeping songs
+PUT {{baseUrl}}/api/playlists/{{playlistId}}
+Content-Type: application/json
+
+{"name":"December demos","context":"A fictional month","startsOn":"2026-12-01","endsOn":"2026-12-31","coverPreset":"SAGE_LINES"}
+
+### Append existing catalogue song
+POST {{baseUrl}}/api/playlists/{{playlistId}}/songs
+Content-Type: application/json
+
+{"songId":{{firstSongId}}}
+
+### Append another existing song
+POST {{baseUrl}}/api/playlists/{{playlistId}}/songs
+Content-Type: application/json
+
+{"songId":{{secondSongId}}}
+
+### Complete desired order (include every current song exactly once)
+PUT {{baseUrl}}/api/playlists/{{playlistId}}/songs/order
+Content-Type: application/json
+
+{"songIds":[{{secondSongId}},{{firstSongId}}]}
+
+### Remove membership; keep catalogue song
+DELETE {{baseUrl}}/api/playlists/{{playlistId}}/songs/{{firstSongId}}
+
+### Delete collection; keep catalogue songs
+DELETE {{baseUrl}}/api/playlists/{{playlistId}}

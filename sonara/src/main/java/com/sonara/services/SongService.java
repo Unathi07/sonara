@@ -68,6 +68,8 @@ public class SongService {
     @Transactional
     public void deleteSong(Long id) {
         songRepository.delete(getSongById(id));
+        // A referenced song must first be removed from its playlists; the FK protects concurrent requests too.
+        songRepository.flush();
     }
 
     @Transactional
