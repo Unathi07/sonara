@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class SongSearchTests extends PostgresIntegrationTest {
-    @Autowired MockMvc mvc;
     @Autowired SongRepository repository;
 
     @BeforeEach
@@ -100,6 +99,6 @@ class SongSearchTests extends PostgresIntegrationTest {
     }
 
     private long save(String title, String artist, String genre) {
-        return repository.saveAndFlush(new Song(title, artist, genre, 180)).getId();
+        return repository.saveAndFlush(owned(new Song(title, artist, genre, 180))).getId();
     }
 }

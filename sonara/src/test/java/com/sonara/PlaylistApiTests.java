@@ -26,7 +26,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Real committed HTTP transactions against the suite's disposable PostgreSQL database. */
 class PlaylistApiTests extends PostgresIntegrationTest {
-    @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
     @Autowired SongRepository songs;
     @Autowired PlaylistRepository playlists;
@@ -257,8 +256,8 @@ class PlaylistApiTests extends PostgresIntegrationTest {
     void enforcesMembershipLimitAndOversizedOrderLimit() throws Exception {
         long playlist = create("Full demo");
         // Seed only this isolated test database, without 500 unnecessary HTTP round trips.
-        jdbc.update("insert into song (title, artist, duration_seconds) select 'Demo ' || n, 'Demo Artist', 180 from generate_series(1, 500) n");
-        jdbc.update("insert into playlist_song (playlist_id, song_id, position) select ?, id, (row_number() over (order by id) - 1)::integer from song", playlist);
+        jdbc.update("insert into song (title, artist, duration_seconds, owner_id) select 'Demo ' || n, 'Demo Artist', 180, ? from generate_series(1, 500) n", testOwnerId);
+        jdbc.update("insert into playlist_song (playlist_id, song_id, position, owner_id) select ?, id, (row_number() over (order by id) - 1)::integer, ? from song", playlist, testOwnerId);
         long extra = song("Extra demo");
         mvc.perform(post("/api/playlists/{id}/songs", playlist).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"songId\":" + extra + "}"))
@@ -317,7 +316,7 @@ class PlaylistApiTests extends PostgresIntegrationTest {
     }
 
     private long song(String title) {
-        return songs.saveAndFlush(new Song(title, "Fictional Artist", "Demo", 180)).getId();
+        return songs.saveAndFlush(owned(new Song(title, "Fictional Artist", "Demo", 180))).getId();
     }
 
     private long create(String name) throws Exception {

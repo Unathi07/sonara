@@ -1,5 +1,8 @@
 package com.sonara.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,6 +23,12 @@ public class Song {
     private String artist;
     private String genre;
     private Integer durationSeconds;
+
+    @Column(name = "owner_id")
+    private Long ownerId;
+    @JsonIgnore
+    public Long getOwnerId() { return ownerId; }
+    public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
 
     public Song() {
     }

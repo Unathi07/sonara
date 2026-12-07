@@ -13,4 +13,7 @@ public interface PlaylistSongRepository extends JpaRepository<PlaylistSong, Long
     @Modifying
     @Query("delete from PlaylistSong ps where ps.playlist.id = :playlistId")
     void deleteMemberships(@Param("playlistId") Long playlistId);
+    @Modifying
+    @Query("delete from PlaylistSong ps where ps.ownerId = :owner")
+    void deleteOwned(@Param("owner") Long owner);
 }

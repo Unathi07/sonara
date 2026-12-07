@@ -6,6 +6,7 @@ import com.sonara.models.*;
 import com.sonara.requests.PlaylistRequest;
 import com.sonara.responses.PlaylistResponse;
 import com.sonara.responses.PlaylistSummary;
+import com.sonara.security.CurrentAccount;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -26,11 +27,13 @@ public class PlaylistService {
     private final PlaylistRepository playlists;
     private final PlaylistSongRepository memberships;
     private final SongRepository songs;
+    private final CurrentAccount current;
 
-    public PlaylistService(PlaylistRepository playlists, PlaylistSongRepository memberships, SongRepository songs) {
+    public PlaylistService(PlaylistRepository playlists, PlaylistSongRepository memberships, SongRepository songs, CurrentAccount current) {
         this.playlists = playlists;
         this.memberships = memberships;
         this.songs = songs;
+        this.current = current;
     }
 
     public Page<PlaylistSummary> list(int page, int size) {
@@ -40,12 +43,12 @@ public class PlaylistService {
         if (size < 1 || size > 100) {
             throw new PlaylistException(INVALID, "size", "Size must be between 1 and 100");
         }
-        return playlists.findAll(PageRequest.of(page, size, Sort.by("id").ascending()))
+        return playlists.findAllByOwnerId(current.id(), PageRequest.of(page, size, Sort.by("id").ascending()))
                 .map(PlaylistSummary::from);
     }
 
     public PlaylistResponse get(Long id) {
-        Playlist playlist = playlists.findById(id).orElseThrow(() -> missingPlaylist(id));
+        Playlist playlist = playlists.findByIdAndOwnerId(id, current.id()).orElseThrow(() -> missingPlaylist(id));
         return response(playlist);
     }
 
@@ -54,6 +57,7 @@ public class PlaylistService {
         validatePeriod(request);
         Playlist playlist = new Playlist(request.name().strip(), cleanContext(request.context()),
                 request.startsOn(), request.endsOn(), cover(request));
+        playlist.setOwnerId(current.id());
         return PlaylistResponse.from(playlists.saveAndFlush(playlist), List.of());
     }
 
@@ -76,7 +80,7 @@ public class PlaylistService {
     @Transactional
     public PlaylistResponse addSong(Long id, Long songId) {
         Playlist playlist = locked(id);
-        Song song = songs.findById(songId).orElseThrow(() -> new SongNotFoundException(songId));
+        Song song = songs.findByIdAndOwnerId(songId, current.id()).orElseThrow(() -> new SongNotFoundException(songId));
         List<PlaylistSong> existing = memberships.findOrdered(id);
         if (existing.stream().anyMatch(member -> member.getSong().getId().equals(songId))) {
             throw new PlaylistException(CONFLICT, "songId", "Song is already in this playlist");
@@ -120,7 +124,7 @@ public class PlaylistService {
     }
 
     private Playlist locked(Long id) {
-        return playlists.findForUpdate(id).orElseThrow(() -> missingPlaylist(id));
+        return playlists.findForUpdate(id, current.id()).orElseThrow(() -> missingPlaylist(id));
     }
 
     private PlaylistException missingPlaylist(Long id) {

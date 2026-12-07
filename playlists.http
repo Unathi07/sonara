@@ -1,3 +1,4 @@
+### First run auth.http to sign in and refresh csrfToken; keep its cookie jar.
 ### Run locally with Sonara and PostgreSQL started. Replace IDs with your saved records.
 @baseUrl = http://localhost:8080
 @playlistId = 1
@@ -6,6 +7,7 @@
 
 ### Create playlist (save its returned ID above)
 POST {{baseUrl}}/api/playlists
+X-CSRF-TOKEN: {{csrfToken}}
 Content-Type: application/json
 
 {"name":"Late nights","context":"Songs for quiet evenings","coverPreset":"WARM_WAVES"}
@@ -18,30 +20,36 @@ GET {{baseUrl}}/api/playlists/{{playlistId}}
 
 ### Replace details, keeping songs
 PUT {{baseUrl}}/api/playlists/{{playlistId}}
+X-CSRF-TOKEN: {{csrfToken}}
 Content-Type: application/json
 
 {"name":"December demos","context":"A fictional month","startsOn":"2026-12-01","endsOn":"2026-12-31","coverPreset":"SAGE_LINES"}
 
 ### Append existing catalogue song
 POST {{baseUrl}}/api/playlists/{{playlistId}}/songs
+X-CSRF-TOKEN: {{csrfToken}}
 Content-Type: application/json
 
 {"songId":{{firstSongId}}}
 
 ### Append another existing song
 POST {{baseUrl}}/api/playlists/{{playlistId}}/songs
+X-CSRF-TOKEN: {{csrfToken}}
 Content-Type: application/json
 
 {"songId":{{secondSongId}}}
 
 ### Complete desired order (include every current song exactly once)
 PUT {{baseUrl}}/api/playlists/{{playlistId}}/songs/order
+X-CSRF-TOKEN: {{csrfToken}}
 Content-Type: application/json
 
 {"songIds":[{{secondSongId}},{{firstSongId}}]}
 
 ### Remove membership; keep catalogue song
 DELETE {{baseUrl}}/api/playlists/{{playlistId}}/songs/{{firstSongId}}
+X-CSRF-TOKEN: {{csrfToken}}
 
 ### Delete collection; keep catalogue songs
 DELETE {{baseUrl}}/api/playlists/{{playlistId}}
+X-CSRF-TOKEN: {{csrfToken}}

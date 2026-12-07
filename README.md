@@ -6,7 +6,7 @@ Sonara is a personal music journal in development: a warm, private place to reme
 
 Built by [Unathi Makhubela](https://github.com/Unathi07) with Java, Spring Boot and PostgreSQL.
 
-> **In development:** the song-management backend is implemented and tested. The journal, accounts, web interface and Spotify export are planned; the visual concepts are design references.
+> **In development:** the song-management backend is implemented and tested. The journal, web interface and Spotify export are planned; the visual concepts are design references.
 
 ## What you can do today
 
@@ -16,7 +16,8 @@ The current backend provides an API to:
 - **Search titles/artists, filter genre and browse bounded pages**, or retrieve a song by its ID.
 - **Edit song details** as your collection changes.
 - **Remove songs** from the catalogue.
-- **Store song records in PostgreSQL** through Spring Data JPA.
+- **Store song records in PostgreSQL** through Spring Data JPA and versioned Flyway migrations.
+- **Register, sign in and manage a personal library**, with account-scoped songs/playlists and session/CSRF protection.
 - **Create life-soundtrack playlists**, edit their context/date period and select an original cover preset.
 - **Add, remove and reorder existing songs** in those collections without duplicating catalogue records.
 
@@ -36,7 +37,7 @@ The approved experience is a calm, homey music journal that works on a phone or 
 
 Private notes stay private. Later, selected story cards may be deliberately shared. Core journaling will work without Spotify; the integration is access-gated.
 
-Playlist foundations are available in the backend on this feature branch; the journal, owned collections and responsive interface are planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
+The backend implements owned playlists and account-scoped libraries. The journal and responsive interface are planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
 
 ## Built with
 
@@ -116,13 +117,13 @@ Create a song with `POST /api/songs` and a JSON body:
 
 Use the ID returned when creating a song for subsequent requests. See the [API notes](docs/api-contract.md) for response behaviour and current limitations.
 
-Playlists use `/api/playlists`, with append/remove/reorder membership endpoints. See the [playlist API and code walkthrough](docs/playlists.md) and executable IntelliJ examples in [playlists.http](playlists.http). Accounts are not implemented; this remains a local development API.
+Playlists use `/api/playlists`, with append/remove/reorder membership endpoints. See the [playlist API and code walkthrough](docs/playlists.md) and executable IntelliJ examples in [playlists.http](playlists.http). Start with [auth.http](auth.http) and the [account/session guide](docs/accounts.md). This remains a local development API.
 
 ## Development status
 
 The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47826990961) passed 88 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1 is complete. Search, filters and pagination are verified and merged in [PR #27](https://github.com/Unathi07/sonara/pull/27). Playlist foundations (#6) are implemented in [PR #28](https://github.com/Unathi07/sonara/pull/28), pending review and merge. [Java 21/PostgreSQL verification](https://github.com/Unathi07/sonara/actions/runs/47838966646) passed all 131 tests, including 43 playlist cases, and the live-server playlist/restart walkthrough. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
+The song API, owned playlists ([PR #28](https://github.com/Unathi07/sonara/pull/28)), Flyway migrations ([PR #29](https://github.com/Unathi07/sonara/pull/29)) and session accounts ([PR #30](https://github.com/Unathi07/sonara/pull/30)) are implemented. [Account verification](https://github.com/Unathi07/sonara/actions/runs/47848204385) passed 151 tests; runtime evidence and walkthrough results are recorded in the PR. Start with [auth.http](auth.http) and the [account/session guide](docs/accounts.md). The next product task is the responsive shell and Library (#7).
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 

@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** No surrounding test transaction: requests must commit their changes to PostgreSQL. */
 class SongApiTests extends PostgresIntegrationTest {
-    @Autowired private MockMvc mvc;
     @Autowired private SongRepository repository;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private JsonMapper json;

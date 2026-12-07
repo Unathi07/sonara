@@ -1,0 +1,35 @@
+### Disposable local example credentials; replace for your own local account.
+@baseUrl = http://localhost:8080
+@email = demo@example.test
+@password = fictional-local-password-123
+
+### 1. Establish CSRF session. IntelliJ maintains the cookie jar.
+GET {{baseUrl}}/api/auth/csrf
+
+> {% client.global.set("csrfToken", response.body.token); %}
+
+### 2. Register. This does not sign in.
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### 3. Log in with form fields; the session ID rotates.
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/x-www-form-urlencoded
+X-CSRF-TOKEN: {{csrfToken}}
+
+email={{email}}&password={{password}}
+
+### 4. Refresh CSRF after login before using song/playlist writes.
+GET {{baseUrl}}/api/auth/csrf
+
+> {% client.global.set("csrfToken", response.body.token); %}
+
+### Current account
+GET {{baseUrl}}/api/auth/me
+
+### Log out. Restart at step 1 before another login.
+POST {{baseUrl}}/api/auth/logout
+X-CSRF-TOKEN: {{csrfToken}}

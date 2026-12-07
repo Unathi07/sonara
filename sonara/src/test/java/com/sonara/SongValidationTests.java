@@ -28,7 +28,6 @@ class SongValidationTests extends PostgresIntegrationTest {
             {"title":"Demo Song","artist":"Demo Artist","durationSeconds":180}
             """;
 
-    @Autowired private MockMvc mvc;
     @Autowired private SongRepository repository;
     @Autowired private JsonMapper json;
 
@@ -171,6 +170,6 @@ class SongValidationTests extends PostgresIntegrationTest {
     }
 
     private Song saveSong() {
-        return repository.saveAndFlush(new Song("Original Song", "Original Artist", "Demo", 200));
+        return repository.saveAndFlush(owned(new Song("Original Song", "Original Artist", "Demo", 200)));
     }
 }

@@ -1,6 +1,6 @@
 # Song API
 
-Base URL for local development: `http://localhost:8080`. The current API is for local development and does not have authentication or library ownership yet.
+Base URL for local development: `http://localhost:8080`. All song endpoints now require a session account and operate only on its personal library. Writes require CSRF. See [Accounts](accounts.md) and auth.http first; other owners' IDs return 404.
 
 | Method | Path | Success | Missing song |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Deleting an existing unreferenced song returns 204; deleting it again returns 40
 
 Run `sh mvnw -B verify` from the Maven application directory with Docker running. The test database is created automatically; no `.env` or Compose database is needed. Use `.\mvnw.cmd -B verify` on Windows. The root `songs.http` provides manual examples; use IDs returned by your own create requests for successful read/update/delete calls.
 
-See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Playlist endpoints and their complete contract are documented in [Playlists](playlists.md). Authentication/ownership (#9) remains planned.
+See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Playlist endpoints and their complete contract are documented in [Playlists](playlists.md). Session authentication and ownership (#9) are implemented on this branch; see [Accounts](accounts.md).
 
 ## Catalogue search and pagination
 

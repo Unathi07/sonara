@@ -1,55 +1,54 @@
-"""Exercise a built Sonara against a disposable Compose database (Python 3).
-
-Run from sonara/ after `docker compose up -d --wait db` and `sh mvnw verify`.
-This restarts the app and recreates the database container, preserving its volume.
-It creates/removes fictional songs and a playlist. Never point it at a shared database.
+"""Exercise only a disposable Compose database. Run from sonara/ after Maven verify.
+Recreates the database container while preserving its volume. Uses fictional accounts/data.
+Never point this walkthrough at a shared database.
 """
-
 import json
 import os
-from pathlib import Path
+import secrets
 import subprocess
 import time
+from pathlib import Path
+from http.cookiejar import CookieJar
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen, build_opener, HTTPCookieProcessor
 from uuid import uuid4
 
+ROOT = "http://127.0.0.1:18080"
 
-BASE_URL = "http://127.0.0.1:18080/api/songs"
+class Client:
+    def __init__(self):
+        self.cookies = CookieJar()
+        self.http = build_opener(HTTPCookieProcessor(self.cookies))
+        self.token = None
 
-
-def request(method, path="", payload=None, expected=200, resource="songs"):
-    data = None if payload is None else json.dumps(payload).encode()
-    req = Request(BASE_URL.removesuffix("songs") + resource + path, data=data, method=method,
-                  headers={"Content-Type": "application/json"})
-    try:
-        response = urlopen(req, timeout=5)
-    except HTTPError as error:
-        response = error
-    with response:
-        body = response.read()
-        if response.code != expected:
-            raise AssertionError(f"{method} {path}: expected {expected}, got {response.code}: {body!r}")
-        return json.loads(body) if body else None
-
-
-def start(log):
-    process = subprocess.Popen(
-        ["java", "-jar", "target/sonara-0.0.1-SNAPSHOT.jar", "--server.port=18080"],
-        stdout=log, stderr=subprocess.STDOUT,
-    )
-    deadline = time.monotonic() + 90
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise RuntimeError("Sonara exited during startup; see target/setup-smoke.log")
+    def request(self, method, path, payload=None, expected=200, form=False):
+        headers = {"Content-Type": "application/x-www-form-urlencoded" if form else "application/json"}
+        if method not in ("GET", "HEAD", "OPTIONS") and self.token:
+            headers[self.token["headerName"]] = self.token["token"]
+        body = None if payload is None else (urlencode(payload).encode() if form else json.dumps(payload).encode())
         try:
-            request("GET")
-            return process
-        except (URLError, TimeoutError, AssertionError):
-            time.sleep(0.5)
-    stop(process)
-    raise RuntimeError("Sonara did not become ready within 90 seconds")
+            response = self.http.open(Request(ROOT + path, data=body, headers=headers, method=method), timeout=5)
+        except HTTPError as error:
+            response = error
+        with response:
+            data = response.read()
+            if response.code != expected:
+                # Response only: never log submitted passwords or credential-bearing form data.
+                raise AssertionError(f"{method} {path}: expected {expected}, got {response.code}: {data!r}")
+            return json.loads(data) if data else None
 
+    def csrf(self):
+        self.token = self.request("GET", "/api/auth/csrf")
+
+    def register(self, email, password):
+        self.csrf()
+        self.request("POST", "/api/auth/register", {"email": email, "password": password}, expected=201)
+
+    def login(self, email, password):
+        self.csrf()
+        self.request("POST", "/api/auth/login", {"email": email, "password": password}, form=True)
+        self.csrf()
 
 def stop(process):
     if process is not None and process.poll() is None:
@@ -60,102 +59,126 @@ def stop(process):
             process.kill()
             process.wait()
 
+def start(log):
+    process = subprocess.Popen(["java", "-jar", "target/sonara-0.0.1-SNAPSHOT.jar", "--server.port=18080"],
+                               stdout=log, stderr=subprocess.STDOUT)
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError("Sonara exited; see target/setup-smoke.log")
+        try:
+            Client().request("GET", "/api/auth/csrf")
+            return process
+        except (URLError, TimeoutError, AssertionError):
+            time.sleep(0.5)
+    stop(process)
+    raise RuntimeError("Sonara did not become ready within 90 seconds")
 
 def main():
-    # Prove that the application reads .env itself, rather than shell exports.
     if not Path(".env").is_file():
-        raise RuntimeError("Prepare .env in the Maven application directory first")
+        raise RuntimeError("Prepare disposable .env settings first")
     for key in ("DB_PASSWORD", "DB_NAME", "DB_USER", "DB_PORT", "DB_HOST"):
         if key in os.environ:
-            raise RuntimeError(f"Unset {key} to verify the documented .env setup")
+            raise RuntimeError(f"Unset {key} to verify .env loading")
     try:
-        urlopen(BASE_URL, timeout=1)
+        urlopen(ROOT + "/api/auth/csrf", timeout=1)
+    except HTTPError:
+        raise RuntimeError("Port 18080 is already occupied")
     except URLError:
         pass
     else:
-        raise RuntimeError("Port 18080 already has an app; stop it before this check")
+        raise RuntimeError("Port 18080 is already occupied")
     process = None
-    song_id = None
-    extra_song_id = None
-    playlist_id = None
+    cleanup = []
+    password = secrets.token_urlsafe(24)
+    alice, bob = Client(), Client()
+    email = f"setup-{uuid4().hex}@sonara.test"
+    other = f"other-{uuid4().hex}@sonara.test"
     with Path("target/setup-smoke.log").open("w") as log:
         try:
             process = start(log)
-            song = {"title": f"Setup demo {uuid4().hex}", "artist": "Fictional Artist",
-                    "genre": "Demo", "durationSeconds": 180}
-            created = request("POST", payload=song, expected=201)
-            song_id = created["id"]
-            assert {key: created[key] for key in song} == song
-            assert request("GET", f"/{song_id}") == created
-            assert any(item["id"] == song_id for item in request("GET", "?q=" + song["title"].replace(" ", "%20")))
-            invalid = dict(song, title=" ", durationSeconds=0)
-            error = request("PUT", f"/{song_id}", invalid, expected=400)
-            assert error["status"] == 400 and "title" in error["errors"]
-            assert request("GET", f"/{song_id}") == created
-            request("POST", payload=dict(song, id=song_id), expected=400)
-            request("PUT", f"/{song_id}", dict(song, id=song_id), expected=400)
-            print("PASS: invalid updates leave data intact; client-supplied IDs rejected", flush=True)
+            anonymous = Client()
+            anonymous.request("GET", "/api/songs", expected=401)
+            anonymous.request("POST", "/api/auth/register", {"email": email, "password": password}, expected=403)
+            alice.register(email, password)
+            cleanup.append((alice, email))
+            alice.login(email, password)
+            cookies = [c for c in alice.cookies if c.name == "JSESSIONID"]
+            assert cookies and all("httponly" in {k.lower() for k in c._rest}
+                                   and {k.lower(): v for k, v in c._rest.items()}.get("samesite") == "Strict" for c in cookies)
+            print("PASS: registration, session login, CSRF and HttpOnly/SameSite cookies", flush=True)
+            song = {"title": f"Setup demo {uuid4().hex}", "artist": "Fictional Artist", "genre": "Demo", "durationSeconds": 180}
+            saved = alice.request("POST", "/api/songs", song, expected=201)
+            song_id = saved["id"]
+            path = f"/api/songs/{song_id}"
+            assert alice.request("GET", path) == saved
+            assert any(s["id"] == song_id for s in alice.request("GET", "/api/songs?" + urlencode({"q": song["title"]})))
+            alice.request("PUT", path, dict(song, title=" ", durationSeconds=0), expected=400)
+            assert alice.request("GET", path) == saved
+            alice.request("POST", "/api/songs", dict(song, id=song_id), expected=400)
+            alice.request("PUT", path, dict(song, id=song_id), expected=400)
             song["title"] += " updated"
-            updated = request("PUT", f"/{song_id}", song)
-            assert {key: updated[key] for key in song} == song
-            assert request("GET", f"/{song_id}") == updated
-            print("PASS: create, list, read and update", flush=True)
-            extra_song_id = request("POST", payload=dict(song, title="Second fictional demo"), expected=201)["id"]
-            collection = request("POST", payload={"name": "Setup soundtrack", "context": "Fictional demo",
-                                 "startsOn": "2026-01-01", "endsOn": "2026-01-31",
-                                 "coverPreset": "SAGE_LINES"}, expected=201, resource="playlists")
-            playlist_id = collection["id"]
-            collection_path = f"/{playlist_id}"
-            for item in (song_id, extra_song_id):
-                request("POST", collection_path + "/songs", {"songId": item}, expected=201, resource="playlists")
-            request("POST", collection_path + "/songs", {"songId": song_id}, expected=409, resource="playlists")
-            request("DELETE", f"/{song_id}", expected=409)
-            ordered = request("PUT", collection_path + "/songs/order", {"songIds": [extra_song_id, song_id]}, resource="playlists")
-            assert [item["song"]["id"] for item in ordered["songs"]] == [extra_song_id, song_id]
-            request("PUT", collection_path + "/songs/order", {"songIds": [song_id]}, expected=400, resource="playlists")
-            assert request("GET", collection_path, resource="playlists") == ordered
-            print("PASS: playlist create, append, reorder, duplicate and deletion protection", flush=True)
+            updated = alice.request("PUT", path, song)
+            extra = alice.request("POST", "/api/songs", dict(song, title="Second fictional demo"), expected=201)["id"]
+            print("PASS: song CRUD, search and failed-update preservation", flush=True)
+            collection = alice.request("POST", "/api/playlists", {"name": "Setup soundtrack", "context": "Fictional demo",
+                                       "startsOn": "2026-01-01", "endsOn": "2026-01-31", "coverPreset": "SAGE_LINES"}, expected=201)
+            collection_path = f"/api/playlists/{collection['id']}"
+            for item in (song_id, extra):
+                alice.request("POST", collection_path + "/songs", {"songId": item}, expected=201)
+            alice.request("POST", collection_path + "/songs", {"songId": song_id}, expected=409)
+            alice.request("DELETE", path, expected=409)
+            ordered = alice.request("PUT", collection_path + "/songs/order", {"songIds": [extra, song_id]})
+            assert [s["song"]["id"] for s in ordered["songs"]] == [extra, song_id]
+            alice.request("PUT", collection_path + "/songs/order", {"songIds": [song_id]}, expected=400)
+            assert alice.request("GET", collection_path) == ordered
+            print("PASS: playlist append/order, duplicates and deletion protection", flush=True)
+            alice.request("POST", "/api/auth/logout", expected=204)
+            alice.request("GET", "/api/songs", expected=401)
+            bob.register(other, password)
+            cleanup.append((bob, other))
+            bob.login(other, password)
+            bob.request("GET", path, expected=404)
+            bob.request("GET", collection_path, expected=404)
+            assert bob.request("GET", "/api/songs") == []
+            bob.request("DELETE", "/api/auth/me", {"password": password}, expected=204)
+            cleanup.remove((bob, other))
+            alice.login(email, password)
+            print("PASS: logout and two-account library isolation", flush=True)
             stop(process)
             process = None
             subprocess.run(["docker", "compose", "down"], check=True)
             subprocess.run(["docker", "compose", "up", "-d", "--wait", "db"], check=True)
             process = start(log)
-            assert request("GET", f"/{song_id}") == updated
-            assert request("GET", collection_path, resource="playlists") == ordered
-            print("PASS: songs, playlist details and order survive app restart and database container recreation", flush=True)
-            request("DELETE", collection_path + f"/songs/{extra_song_id}", expected=204, resource="playlists")
-            remaining = request("GET", collection_path, resource="playlists")["songs"]
-            assert len(remaining) == 1 and remaining[0]["position"] == 0 and remaining[0]["song"]["id"] == song_id
-            request("DELETE", collection_path, expected=204, resource="playlists")
-            request("GET", collection_path, expected=404, resource="playlists")
-            playlist_id = None
-            assert request("GET", f"/{song_id}") == updated
-            request("GET", f"/{extra_song_id}")
-            request("DELETE", f"/{extra_song_id}", expected=204)
-            extra_song_id = None
-            print("PASS: removing/deleting playlist keeps catalogue songs", flush=True)
-            request("DELETE", f"/{song_id}", expected=204)
-            request("GET", f"/{song_id}", expected=404)
-            error = request("DELETE", f"/{song_id}", expected=404)
-            assert error["status"] == 404 and "trace" not in error
-            assert all(item["id"] != song_id for item in request("GET"))
-            song_id = None
-            print("PASS: delete and missing-song response", flush=True)
+            alice.request("GET", "/api/songs", expected=401)
+            alice.login(email, password)
+            assert alice.request("GET", path) == updated
+            assert alice.request("GET", collection_path) == ordered
+            print("PASS: Flyway restart, accounts, songs, playlist details and order persist", flush=True)
+            alice.request("DELETE", collection_path + f"/songs/{extra}", expected=204)
+            remaining = alice.request("GET", collection_path)["songs"]
+            assert len(remaining) == 1 and remaining[0]["position"] == 0
+            alice.request("DELETE", collection_path, expected=204)
+            alice.request("GET", collection_path, expected=404)
+            assert alice.request("GET", path) == updated
+            alice.request("GET", f"/api/songs/{extra}")
+            alice.request("DELETE", f"/api/songs/{extra}", expected=204)
+            alice.request("DELETE", path, expected=204)
+            alice.request("DELETE", path, expected=404)
+            print("PASS: membership compaction and collection deletion preserve catalogue songs", flush=True)
+            alice.request("DELETE", "/api/auth/me", {"password": password}, expected=204)
+            cleanup.remove((alice, email))
+            alice.request("GET", "/api/auth/me", expected=401)
+            print("PASS: password-confirmed account deletion and session invalidation", flush=True)
         finally:
             if process is not None and process.poll() is None:
-                if playlist_id is not None:
+                for client, address in cleanup:
                     try:
-                        request("DELETE", f"/{playlist_id}", expected=204, resource="playlists")
+                        client.login(address, password)
+                        client.request("DELETE", "/api/auth/me", {"password": password}, expected=204)
                     except Exception:
                         pass
-                for item in (song_id, extra_song_id):
-                    if item is not None:
-                        try:
-                            request("DELETE", f"/{item}", expected=204)
-                        except Exception:
-                            pass
             stop(process)
-
 
 if __name__ == "__main__":
     main()
