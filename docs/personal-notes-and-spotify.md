@@ -1,21 +1,22 @@
 # Personal song reflections and Spotify export
 
-Planning updated: 7 December 2026. These features were requested by the owner and are **planned, not implemented**. They extend the approved warm-cream, charcoal and burnt-orange desktop/mobile concept. Sprint 1 remains complete; search task #5 is still next.
+Planning updated: 7 December 2026. The owner approved the homey personal music-journal concept. All journal/Spotify features here are **planned, not implemented**. Dated entries/ratings/notes/tags are now core product scope; see [product plan](product-plan.md) and [design brief](design-brief.md). Sprint 1 remains complete; search task #5 is still next.
 
-## Personal ratings and notes — #16
+## Core dated entries, ratings and notes — #16
 
 Each signed-in person can keep their own view of a song:
 
 - Optional 1–5 whole-star rating, which can be changed or cleared.
 - Optional note about their feelings, memories, favourite details or personal interpretation. Proposed default limit: 2,000 characters, revisable during implementation.
 - Either field can be saved on its own. Unrated is distinct from a low rating.
-- Notes and ratings belong to the user/song relationship, rather than the shared song entity. Other users cannot read or edit them.
+- Notes and ratings belong to individual user-owned dated journal entries, rather than the shared song entity. A person can log the same song on different dates; other users cannot read/edit those entries.
+- Each entry preserves its own date/rating/writing. Editing one entry does not replace every previous reflection on that song. Personal tags (#19), the timeline/search (#20) and quick logging (#25) build on this entry model.
 
 On desktop, selecting a song opens a detail panel; mobile opens a full-width detail view. Under title/artist/genre/duration, show **Your rating** and **What does this song mean to you?**, with a private-note indicator and Save/Edit/Delete controls. Star controls need keyboard and screen-reader support.
 
 Example demo content: song “Let me be”, artist “Unathi”, rating 4/5, note “Reminds me of late-night guitar sessions.” This is illustrative content, not a recorded user rating or note.
 
-A future implementation should add a user-owned reflection record, unique per user/song, with a nullable validated rating, note and update timestamp. Add an actual schema migration, ownership checks on every endpoint, validation and cross-user isolation tests. Authenticated accounts, library UI and the migration approach are dependencies; personal text must not be placed on unauthenticated public song endpoints.
+Implement a user-owned JournalEntry with its own ID, song reference, entry date, optional validated rating/note and server-managed audit timestamps. Multiple entries per user/song are valid; do not retain the previous single-note uniqueness assumption. Add an actual schema migration, ownership checks on every endpoint, validation and cross-user isolation tests. Authenticated accounts, library UI and the migration approach are dependencies; personal text must not be placed on unauthenticated public song endpoints.
 
 Issue: https://github.com/Unathi07/sonara/issues/16
 
@@ -51,7 +52,7 @@ Issue: https://github.com/Unathi07/sonara/issues/17
 
 ## Delivery order
 
-Keep the current search/playlists work next, then library/account UI and ownership. Add personal reflections after the required ownership/migration foundations. Add Spotify authorization/export after owned playlists exist and the app's developer access has been confirmed. These extensions have no fixed dates and are not marked in progress merely because this plan exists.
+Keep search/playlists next. Establish migrations and accounts/ownership before the responsive shell/account UI and core journal. Dated entries, personal tags, timeline/search and quick logging are first journal release scope. Add memories and Listen later after that history exists. Spotify export is an optional integration after owned collections and developer access are verified, and it must not block independent journal use. Release checks/deployment preparation follow the enabled product; opt-in story cards are later. No dates are assumed.
 
 ## Official references checked
 

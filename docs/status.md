@@ -1,10 +1,11 @@
 # Project status
 
-Reviewed: 7 December 2026 (Africa/Johannesburg). Source baseline: `f16bd954adaa61ca5d5dfad1c28a1bff9f6aede3`.
+Updated: 7 December 2026 (Africa/Johannesburg). Implementation remains the verified Sprint 1 backend; the approved product plan is now a personal music journal.
 
 ## At a glance
 
-**Current stage:** Sprint 1 backend foundation verified: reproducible setup, validation, isolated PostgreSQL tests and CI.
+**Current stage:** Sprint 1 complete; journal-first product/design plan approved. No frontend or journal implementation is in progress.
+**Product:** Sonara — Remember what the music meant to you.
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
 **Validation implementation:** [PR #14](https://github.com/Unathi07/sonara/pull/14) for [#3](https://github.com/Unathi07/sonara/issues/3); 66 tests and the live-server walkthrough passed.
 **Testing implementation:** [PR #15](https://github.com/Unathi07/sonara/pull/15) for [#4](https://github.com/Unathi07/sonara/issues/4); 73 tests and both CI jobs passed.
@@ -26,9 +27,14 @@ The original review read source only. The [Developer setup run](https://github.c
 | Search and playlists | Planned | No implementation yet |
 | Frontend | Planned | No implementation yet |
 | Accounts/ownership | Planned | Existing API is unauthenticated |
-| Personal ratings/notes | Planned — #16 | Optional user-owned stars and private notes; depends on accounts/ownership, UI and migration work |
+| Core journal | Planned — #16 | Multiple dated private entries per song; entry ratings/notes preserve changing feelings |
+| Personal tags/feed | Planned — #19, #20 | Owner-defined tags and date/song/note/tag search on the journal home |
+| Quick logging | Planned — #25 | Compact + Log a song flow with draft/retry handling |
+| Life soundtracks | Planned — #6, #8 | Owned ordered collections with optional context/date period and original covers |
+| Memories / Listen later | Planned — #21, #22 | Real saved-entry resurfacing and unresolved recommendation/link inbox |
+| Story cards | Later — #23 | Explicitly selected sharing; private entries remain private |
 | Spotify playlist export | Planned — #17 | User-confirmed Sonara-to-Spotify export; developer access must be verified; no implementation yet |
-| Schema migrations | Planned | Current config uses ddl-auto=update |
+| Schema migrations | Planned — #11 in Sprint 3 | Baseline/upgrade before account/journal changes; runtime currently uses ddl-auto=update |
 | Deployment | Planned | No deployment workflow found |
 
 ## Sprint 1: backend foundation complete
@@ -49,8 +55,10 @@ All three tasks have passing verification evidence. Next is Sprint 2, starting w
 
 Statuses: **Implemented in source** = code exists; **Ready** = dependencies met; **In progress** = actively being worked; **Blocked** = record the dependency/reason; **Done** = merged and verified; **Backlog** = planned but not started.
 
-Future scope is provisional: search, playlists, a mobile interface and accounts are a proposed progression from the current API. No other collaborator or delivery dates are assumed.
+## Approved journal direction and delivery
 
-## New product extensions
+The owner approved the second homey desktop/mobile concept: warm cream, charcoal and burnt orange; journal cards, personal stars/tags/notes, a mobile editor, life soundtracks, memories and Spotify export. See [product plan](product-plan.md), [design brief](design-brief.md) and [roadmap](roadmap.md).
 
-The user approved the warm-cream, charcoal and burnt-orange UI direction and requested personal song ratings/notes and Spotify export. These are captured in [the feature plan](personal-notes-and-spotify.md) and issues #16/#17. The Spotify flow exports playlists the user builds in Sonara; automatic song selection is not part of the agreed first version. Search task #5 remains next.
+Core journal entries/tags/timeline/quick logging are now first-release scope. Accounts/ownership and versioned migrations precede private data. #11 is migration setup; #24 owns release-wide verification, avoiding a dependency cycle. Spotify export remains access-gated and does not block an independent journal release. Listen later and memories are enhancements; selected story cards come later.
+
+The next implementation is still #5, then #6. All new UI/journal capabilities are planned, not implemented. No dates, collaborators, hosting purchases or actual Spotify account connections are assumed by this plan.
