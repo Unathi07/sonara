@@ -5,11 +5,11 @@ Updated: 7 December 2026 (Africa/Johannesburg). Implementation remains the verif
 ## At a glance
 
 **Current stage:** Sprint 1 complete; journal-first product/design plan approved. No frontend or journal implementation is in progress.
-**Product:** Sonara — Remember what the music meant to you.
+**Product:** Sonara - Remember what the music meant to you.
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
 **Validation implementation:** [PR #14](https://github.com/Unathi07/sonara/pull/14) for [#3](https://github.com/Unathi07/sonara/issues/3); 66 tests and the live-server walkthrough passed.
 **Testing implementation:** [PR #15](https://github.com/Unathi07/sonara/pull/15) for [#4](https://github.com/Unathi07/sonara/issues/4); 73 tests and both CI jobs passed.
-**Next task:** [#5](https://github.com/Unathi07/sonara/issues/5) — Sprint 2 song search, filters and pagination.
+**In progress:** [#5](https://github.com/Unathi07/sonara/issues/5) - Sprint 2 song search, filters and pagination.
 
 The original review read source only. The [Developer setup run](https://github.com/Unathi07/sonara/actions/runs/47716489760) passed Compose startup, `sh mvnw -B verify`, song create/list/read/update/delete and persistence across app restart and database container recreation on Java 21/Linux. Windows commands are documented but not runtime-tested. The [validation run](https://github.com/Unathi07/sonara/actions/runs/47719002670) also passed all 65 song-validation cases plus the context-load test, and live-server ID rejection, failed-update preservation, deletion and restart checks. The [isolated-test run](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed all 73 tests with zero failures/errors/skips and the separate Compose persistence walkthrough. Reports and logs were uploaded successfully. This completes the Sprint 1 acceptance checks; Windows remains documented but not runtime-tested.
 
@@ -24,24 +24,25 @@ The original review read source only. The [Developer setup run](https://github.c
 | Input validation | Verified | Request DTO and @Valid; required names, length limits, positive integer duration, ID protection and strict text types |
 | Error handling | Verified for request/missing-song cases | Shared API errors; malformed requests return 400 and missing-song reads, updates and deletes return 404; generic server failures have a safe handler |
 | Automated tests | Verified on Java 21/Linux | 73 tests: 65 validation cases, six committed API cases, isolated connection proof and safe-500 response; temporary PostgreSQL and split CI jobs passed |
-| Search and playlists | Planned | No implementation yet |
+| Song search | In progress — #5 | Implemented on feature/5-song-search; PR #27, CI verification pending |
+| Playlists | Planned — #6 | Follows search |
 | Frontend | Planned | No implementation yet |
 | Accounts/ownership | Planned | Existing API is unauthenticated |
-| Core journal | Planned — #16 | Multiple dated private entries per song; entry ratings/notes preserve changing feelings |
-| Personal tags/feed | Planned — #19, #20 | Owner-defined tags and date/song/note/tag search on the journal home |
-| Quick logging | Planned — #25 | Compact + Log a song flow with draft/retry handling |
-| Life soundtracks | Planned — #6, #8 | Owned ordered collections with optional context/date period and original covers |
-| Memories / Listen later | Planned — #21, #22 | Real saved-entry resurfacing and unresolved recommendation/link inbox |
-| Story cards | Later — #23 | Explicitly selected sharing; private entries remain private |
-| Spotify playlist export | Planned — #17 | User-confirmed Sonara-to-Spotify export; developer access must be verified; no implementation yet |
-| Schema migrations | Planned — #11 in Sprint 3 | Baseline/upgrade before account/journal changes; runtime currently uses ddl-auto=update |
+| Core journal | Planned - #16 | Multiple dated private entries per song; entry ratings/notes preserve changing feelings |
+| Personal tags/feed | Planned - #19, #20 | Owner-defined tags and date/song/note/tag search on the journal home |
+| Quick logging | Planned - #25 | Compact + Log a song flow with draft/retry handling |
+| Life soundtracks | Planned - #6, #8 | Owned ordered collections with optional context/date period and original covers |
+| Memories / Listen later | Planned - #21, #22 | Real saved-entry resurfacing and unresolved recommendation/link inbox |
+| Story cards | Later - #23 | Explicitly selected sharing; private entries remain private |
+| Spotify playlist export | Planned - #17 | User-confirmed Sonara-to-Spotify export; developer access must be verified; no implementation yet |
+| Schema migrations | Planned - #11 in Sprint 3 | Baseline/upgrade before account/journal changes; runtime currently uses ddl-auto=update |
 | Deployment | Planned | No deployment workflow found |
 
 ## Sprint 1: backend foundation complete
 
-1. [#2](https://github.com/Unathi07/sonara/issues/2) — make setup reproducible.
-2. [#3](https://github.com/Unathi07/sonara/issues/3) — validate input and settle API errors.
-3. [#4](https://github.com/Unathi07/sonara/issues/4) — add meaningful tests and CI.
+1. [#2](https://github.com/Unathi07/sonara/issues/2) - make setup reproducible.
+2. [#3](https://github.com/Unathi07/sonara/issues/3) - validate input and settle API errors.
+3. [#4](https://github.com/Unathi07/sonara/issues/4) - add meaningful tests and CI.
 
 All three tasks have passing verification evidence. Next is Sprint 2, starting with #5. Source presence is different from verified behaviour: record both honestly.
 
