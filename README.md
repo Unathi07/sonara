@@ -28,8 +28,10 @@ The planned experience is a responsive music library that is comfortable to use 
 - Create playlists, add or remove songs, and arrange their order.
 - Manage songs and playlists through a web interface.
 - Sign in to an account with access to your own library.
+- Rate songs and keep private notes about what they mean to you.
+- Connect Spotify and export playlists you build in Sonara, subject to developer access requirements.
 
-These features are planned and are not available in the current API.
+These features are planned and are not available in the current API. See the [personal notes and Spotify feature plan](docs/personal-notes-and-spotify.md) for the new extensions and Spotify access limits.
 
 ## Built with
 

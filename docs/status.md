@@ -26,6 +26,8 @@ The original review read source only. The [Developer setup run](https://github.c
 | Search and playlists | Planned | No implementation yet |
 | Frontend | Planned | No implementation yet |
 | Accounts/ownership | Planned | Existing API is unauthenticated |
+| Personal ratings/notes | Planned — #16 | Optional user-owned stars and private notes; depends on accounts/ownership, UI and migration work |
+| Spotify playlist export | Planned — #17 | User-confirmed Sonara-to-Spotify export; developer access must be verified; no implementation yet |
 | Schema migrations | Planned | Current config uses ddl-auto=update |
 | Deployment | Planned | No deployment workflow found |
 
@@ -48,3 +50,7 @@ All three tasks have passing verification evidence. Next is Sprint 2, starting w
 Statuses: **Implemented in source** = code exists; **Ready** = dependencies met; **In progress** = actively being worked; **Blocked** = record the dependency/reason; **Done** = merged and verified; **Backlog** = planned but not started.
 
 Future scope is provisional: search, playlists, a mobile interface and accounts are a proposed progression from the current API. No other collaborator or delivery dates are assumed.
+
+## New product extensions
+
+The user approved the warm-cream, charcoal and burnt-orange UI direction and requested personal song ratings/notes and Spotify export. These are captured in [the feature plan](personal-notes-and-spotify.md) and issues #16/#17. The Spotify flow exports playlists the user builds in Sonara; automatic song selection is not part of the agreed first version. Search task #5 remains next.
