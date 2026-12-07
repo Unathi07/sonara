@@ -20,7 +20,7 @@ There is currently no frontend, account model or playlist model. Requests cannot
 
 ## Decisions still to make
 
-- Sprint 1: broader test coverage and test database isolation strategy (#4); request rules and error behaviour are documented in the API contract.
+- Sprint 1 decisions are implemented: the request/error contract is documented in api-contract.md; test-only PostgreSQL containers, committed API checks and CI are described in testing.md.
 - Sprint 2: search matching, pagination contract and ordered playlist membership.
 - Sprint 3: choose a small frontend stack after agreeing the first screens.
 - Sprint 4: authentication method and ownership of the catalogue versus personal library.
@@ -28,3 +28,7 @@ There is currently no frontend, account model or playlist model. Requests cannot
 - Sprint 6: hosting, operational configuration and costs.
 
 Keep controllers focused on HTTP, services on behaviour, repositories on storage. Record decisions when implementation issues start rather than presenting future components as already built.
+
+## Test infrastructure
+
+Database tests share a Spring-managed PostgreSQL Testcontainer through PostgresIntegrationTest and the test profile. Service connections override development datasource properties. Validation tests roll back data; committed API tests clean their isolated table before/after each test and verify stored fields using SQL. A standalone mocked-service test checks generic 500 responses. The GitHub workflow runs the suite before handing its tested jar to a separate Compose persistence job. Production application classes and schema are unchanged by this test infrastructure.

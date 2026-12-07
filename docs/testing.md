@@ -53,3 +53,14 @@ The workflow is `.github/workflows/developer-setup.yml` and appears as **Tests a
 The second job uses the tested jar instead of building a different copy. Reports and application walkthrough logs are downloadable from the run's Artifacts section for seven days; the jar is retained for one day. Review the job logs if dependency/image downloads fail before tests start. Application behavior is checked on Java 21/Linux; Windows commands are documented but not runtime-tested in CI.
 
 For the Compose walkthrough on your own machine, follow the separate setup steps in the development guide and use a disposable development database. Its persistence checks deliberately recreate the Compose database container while retaining its volume; they are separate from the isolated Maven test suite.
+
+## Verified result
+
+[GitHub Actions run](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed on Java 21 / Ubuntu:
+
+- `sh mvnw -B -ntp verify`: 73 tests, zero failures, errors or skips (65 validation, six committed API, one isolated-connection and one safe-500 case).
+- Test job used no `.env` or Compose database and deliberately unusable environment datasource values; the service connection selected temporary PostgreSQL successfully.
+- The second job downloaded the tested jar and passed real-server CRUD, invalid-update preservation, ID rejection, repeat-delete 404 and restart persistence checks.
+- Test reports, the tested jar and walkthrough logs were uploaded; the Compose database and volume were cleaned up.
+
+Local YAML/XML parsing, manual JSON-example parsing, dependency-scope checks, diff checks and Python compilation also passed. The editing workspace has a Java 21 runtime without a compiler and no Docker, so runtime verification used GitHub Actions. Windows commands have not been runtime-tested.
