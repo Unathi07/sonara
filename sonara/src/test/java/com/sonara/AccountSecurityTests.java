@@ -35,6 +35,7 @@ class AccountSecurityTests extends PostgresIntegrationTest {
     @Autowired PlaylistRepository playlists;
     @Autowired PlaylistSongRepository memberships;
     @Autowired JdbcTemplate jdbc;
+    @Autowired JournalEntryRepository entries;
 
     @BeforeEach
     void anonymousClient() {
@@ -43,6 +44,7 @@ class AccountSecurityTests extends PostgresIntegrationTest {
     }
     @AfterEach
     void clearData() {
+        entries.deleteAllInBatch();
         memberships.deleteAllInBatch();
         playlists.deleteAllInBatch();
         songs.deleteAllInBatch();
@@ -50,7 +52,7 @@ class AccountSecurityTests extends PostgresIntegrationTest {
     }
     @Test
     void anonymousRequestsAndMissingOrInvalidCsrfTokensAreRejected() throws Exception {
-        for (String path : List.of("/api/songs", "/api/playlists", "/api/auth/me"))
+        for (String path : List.of("/api/songs", "/api/playlists", "/api/entries", "/api/auth/me"))
             mvc.perform(get(path)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.status").value(401))
                     .andExpect(jsonPath("$.trace").doesNotExist());
         mvc.perform(post("/api/songs").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(songBody()))
@@ -185,6 +187,10 @@ class AccountSecurityTests extends PostgresIntegrationTest {
         register("alice@sonara.test"); register("bob@sonara.test");
         var alice = login("alice@sonara.test"); var elsewhere = login("alice@sonara.test"); var bob = login("bob@sonara.test");
         long aSong=createSong(alice), aPlaylist=createPlaylist(alice), bSong=createSong(bob), bPlaylist=createPlaylist(bob);
+        mvc.perform(post("/api/entries").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"songId\":"+aSong+",\"note\":\"Private Alice fixture\"}")).andExpect(status().isCreated());
+        mvc.perform(post("/api/entries").session(bob).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"songId\":"+bSong+",\"note\":\"Private Bob fixture\"}")).andExpect(status().isCreated());
         mvc.perform(post("/api/playlists/{id}/songs",aPlaylist).session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"songId\":"+aSong+"}")).andExpect(status().isCreated());
         Song legacy=songs.saveAndFlush(new Song("Unassigned fixture","Demo",null,180));
@@ -196,6 +202,8 @@ class AccountSecurityTests extends PostgresIntegrationTest {
         assertThat(alice.isInvalid()).isTrue();
         mvc.perform(get("/api/songs").session(elsewhere)).andExpect(status().isUnauthorized());
         assertThat(accounts.findByEmail("alice@sonara.test")).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from journal_entry", Integer.class)).isEqualTo(1);
+        mvc.perform(get("/api/entries").session(bob)).andExpect(jsonPath("$[0].note").value("Private Bob fixture"));
         assertThat(songs.existsById(aSong)).isFalse(); assertThat(playlists.existsById(aPlaylist)).isFalse();
         assertThat(songs.existsById(legacy.getId())).isTrue();
         register("alice@sonara.test"); createSong(login("alice@sonara.test"));

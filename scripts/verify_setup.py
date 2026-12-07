@@ -133,6 +133,10 @@ def main():
             alice.request("PUT", collection_path + "/songs/order", {"songIds": [song_id]}, expected=400)
             assert alice.request("GET", collection_path) == ordered
             print("PASS: playlist append/order, duplicates and deletion protection", flush=True)
+            first_entry = alice.request("POST", "/api/entries", {"songId": song_id, "entryDate": "2026-12-01", "rating": 5, "note": "Fictional first reflection"}, expected=201)
+            second_entry = alice.request("POST", "/api/entries", {"songId": song_id, "entryDate": "2026-12-08", "rating": 2, "note": "Fictional later reflection"}, expected=201)
+            alice.request("PUT", f"/api/entries/{second_entry['id']}", {"songId": song_id, "entryDate": "2026-12-08", "rating": None, "note": None})
+            second_entry = alice.request("GET", f"/api/entries/{second_entry['id']}")
             alice.request("POST", "/api/auth/logout", expected=204)
             alice.request("GET", "/api/songs", expected=401)
             bob.register(other, password)
@@ -140,6 +144,8 @@ def main():
             bob.login(other, password)
             bob.request("GET", path, expected=404)
             bob.request("GET", collection_path, expected=404)
+            bob.request("GET", f"/api/entries/{first_entry['id']}", expected=404)
+            assert bob.request("GET", "/api/entries") == []
             assert bob.request("GET", "/api/songs") == []
             bob.request("DELETE", "/api/auth/me", {"password": password}, expected=204)
             cleanup.remove((bob, other))
@@ -155,6 +161,11 @@ def main():
             assert alice.request("GET", path) == updated
             assert alice.request("GET", collection_path) == ordered
             print("PASS: Flyway restart, accounts, songs, playlist details and order persist", flush=True)
+            assert alice.request("GET", f"/api/entries/{first_entry['id']}") == first_entry
+            assert alice.request("GET", f"/api/entries/{second_entry['id']}") == second_entry
+            print("PASS: repeated private journal dates, notes, cleared ratings and audit timestamps persist across restart", flush=True)
+            for entry in (first_entry, second_entry):
+                alice.request("DELETE", f"/api/entries/{entry['id']}", expected=204)
             alice.request("DELETE", collection_path + f"/songs/{extra}", expected=204)
             remaining = alice.request("GET", collection_path)["songs"]
             assert len(remaining) == 1 and remaining[0]["position"] == 0

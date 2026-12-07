@@ -30,7 +30,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         String type = exception.getParameter().getParameterType().getSimpleName();
         String message = type.equals("SongRequest") ? "Invalid song details"
                 : type.equals("RegistrationRequest") || type.equals("DeleteAccountRequest")
-                ? "Invalid account details" : "Invalid playlist details";
+                ? "Invalid account details" : type.equals("JournalEntryRequest") ? "Invalid journal entry" : "Invalid playlist details";
         return new ResponseEntity<>(new ApiError(400, message, errors), headers, status);
     }
 
@@ -80,7 +80,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDataConflict(DataIntegrityViolationException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(409,
-                "Change conflicts with existing data. Remove a song from its playlists before deleting it.", Map.of()));
+                "Change conflicts with existing data. Remove the song from its playlists and delete its journal entries before deleting it.", Map.of()));
     }
 
     @Override
@@ -91,6 +91,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         String message = knownStatus == null ? "Request failed" : knownStatus.getReasonPhrase();
         return super.handleExceptionInternal(exception,
                 new ApiError(status.value(), message, Map.of()), headers, status, request);
+    }
+
+    @ExceptionHandler(JournalEntryException.class)
+    public ResponseEntity<ApiError> handleJournalFailure(JournalEntryException exception) {
+        return ResponseEntity.status(exception.getStatus()).body(new ApiError(exception.getStatus(), exception.getMessage(), Map.of(exception.getField(), exception.getMessage())));
     }
 
     @ExceptionHandler(AccountException.class)

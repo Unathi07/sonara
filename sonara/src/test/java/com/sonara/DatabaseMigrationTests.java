@@ -124,6 +124,25 @@ class DatabaseMigrationTests extends PostgresIntegrationTest {
         assertThat(jdbc.queryForObject("select position from playlist_song where playlist_id=1 and song_id=1", Integer.class)).isZero();
     }
 
+    @Test
+    void journalUpgradePreservesHistoryAndOwnershipAcrossMigrationRestart() throws Exception {
+        inSchema((flyway, jdbc) -> {
+            var source = flyway.getConfiguration().getDataSource();
+            var schema = flyway.getConfiguration().getDefaultSchema();
+            var v2 = Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).target("2").load();
+            DatabaseMigrations.migrate(v2, false);
+            jdbc.update("insert into app_user(email,password_hash) values ('journal-migration@sonara.test','fixture')");
+            jdbc.update("insert into song(title,artist,duration_seconds,owner_id) values ('Migration fixture','Demo',180,1)");
+            var latest = Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).load();
+            DatabaseMigrations.migrate(latest, false);
+            jdbc.update("insert into journal_entry(owner_id,song_id,entry_date,rating,note,created_at,updated_at) values (1,1,DATE '2026-12-08',5,'Preserved fixture',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
+            DatabaseMigrations.migrate(latest, false);
+            assertThat(jdbc.queryForObject("select note from journal_entry", String.class)).isEqualTo("Preserved fixture");
+            assertThat(jdbc.queryForObject("select owner_id from journal_entry", Long.class)).isEqualTo(1L);
+            assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='3' and success", Integer.class)).isEqualTo(1);
+        });
+    }
+
     private void inSchema(Check check) throws Exception {
         String schema = "migration_" + UUID.randomUUID().toString().replace("-", "");
         var pool = dataSource.unwrap(com.zaxxer.hikari.HikariDataSource.class);
