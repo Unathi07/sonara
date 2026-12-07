@@ -8,14 +8,32 @@ let editingSongId = null;
 let deletingSong = null;
 let deleteTrigger = null;
 let mutationPending = false;
+let currentAccount = null;
+let activeView = 'library';
+let playlistPage = 0, playlistPages = 0, playlistVersion = 0;
+let detailVersion = 0, pickerVersion = 0, pickerPage = 0, pickerPages = 0;
+let selectedPlaylist = null, editingPlaylistId = null;
+const covers = { WARM_WAVES: 'warm-waves', LAVENDER_DUSK: 'lavender-dusk', SAGE_LINES: 'sage-lines' };
 
 function message(text) { $('message').textContent = text; }
 function signedIn(account) {
+  currentAccount = account;
   $('auth').hidden = !!account;
   $('library').hidden = !account;
   $('account').hidden = !account;
   $('account-email').textContent = account?.email ?? '';
+  $('settings-email').textContent = account?.email ?? '';
+  $('soundtracks').hidden = $('settings').hidden = true;
   if (!account) {
+    requestVersion++; playlistVersion++; detailVersion++; pickerVersion++;
+    $('playlist-list').replaceChildren(); $('playlist-tracks').replaceChildren(); $('picker-results').replaceChildren();
+    $('playlist-detail').hidden = true; selectedPlaylist = null;
+    $('playlist-detail-heading').textContent = ''; $('playlist-context-copy').textContent = '';
+    $('playlist-period').textContent = ''; $('track-message').textContent = '';
+    $('search-form').reset(); $('picker-form').reset();
+    page = 0; playlistPage = 0; pickerPage = 0;
+    closePlaylistEditor(); $('playlist-delete-dialog').close(); clearAccountDeletion();
+    for (const id of ['playlist-message', 'playlist-delete-description', 'delete-description', 'playlist-page', 'picker-page']) $(id).textContent = '';
     $('songs').replaceChildren();
     closeSongEditor(false);
     closeDeleteDialog();
@@ -26,9 +44,11 @@ async function api(path, options = {}) {
   const response = await fetch(path, { credentials: 'same-origin', ...options });
   const body = response.status === 204 ? null : await response.json();
   if (!response.ok) {
-    if (response.status === 401 && !path.endsWith('/login')) signedIn(null);
+    if (response.status === 401 && !path.endsWith('/login') && !(path === '/api/auth/me' && options.method === 'DELETE')) signedIn(null);
     const details = Object.values(body.errors ?? {}).join(' ');
-    throw new Error(details || body.message || 'Something went wrong. Please try again.');
+    const error = new Error(details || body.message || 'Something went wrong. Please try again.');
+    error.status = response.status;
+    throw error;
   }
   return { body, headers: response.headers };
 }
@@ -50,7 +70,7 @@ async function authenticate(register = false) {
     await refreshCsrf();
     signedIn(body);
     page = 0;
-    await loadSongs();
+    await showView();
   } catch (error) { message(error.message); }
   finally { $('auth-form').querySelectorAll('button').forEach(b => b.disabled = false); }
 }
@@ -134,8 +154,17 @@ function openSongEditor(song = null) {
 
 function setMutationPending(pending) {
   mutationPending = pending;
-  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out')
+  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out, #soundtracks button, #soundtracks input, #soundtracks select, #soundtracks textarea, #playlist-delete-dialog button, #delete-account-form input, #delete-account-form button')
     .forEach(control => control.disabled = pending);
+  if (!pending) {
+    $('playlist-previous').disabled = playlistPage === 0;
+    $('playlist-next').disabled = playlistPage + 1 >= playlistPages;
+    $('picker-previous').disabled = pickerPage === 0;
+    $('picker-next').disabled = pickerPage + 1 >= pickerPages;
+    document.querySelectorAll('[data-unavailable="true"]').forEach(control => control.disabled = true);
+    const route = location.hash.slice(1);
+    if (currentAccount && ['library', 'soundtracks', 'settings'].includes(route) && route !== activeView) showView();
+  }
 }
 
 function openDeleteDialog(song, trigger) {
@@ -248,5 +277,225 @@ $('sign-out').addEventListener('click', async () => {
   finally { $('sign-out').disabled = false; }
 });
 
-try { signedIn((await api('/api/auth/me')).body); await refreshCsrf(); await loadSongs(); }
-catch { signedIn(null); message('Sign in to open your library.'); }
+
+function clearAccountDeletion() {
+  $('delete-account-form').reset(); $('account-deletion').open = false; $('account-message').textContent = '';
+}
+async function showView() {
+  const route = location.hash.slice(1);
+  activeView = ['library', 'soundtracks', 'settings'].includes(route) ? route : 'library';
+  requestVersion++; playlistVersion++; detailVersion++; pickerVersion++;
+  for (const view of ['library', 'soundtracks', 'settings']) $(view).hidden = !currentAccount || view !== activeView;
+  document.querySelectorAll('nav a').forEach(link => {
+    if (link.hash === '#' + activeView) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  if (activeView !== 'settings') clearAccountDeletion();
+  if (!currentAccount) { message('Sign in to open your space.'); return; }
+  message('');
+  if (activeView === 'library') await loadSongs();
+  if (activeView === 'soundtracks') {
+    await loadPlaylists();
+    if (selectedPlaylist) await openPlaylist(selectedPlaylist.id, false);
+  }
+}
+window.addEventListener('hashchange', () => { if (!mutationPending) showView(); });
+document.querySelectorAll('nav a').forEach(link => link.addEventListener('click', event => {
+  if (mutationPending) event.preventDefault();
+  else if (link.hash === location.hash) { event.preventDefault(); showView(); }
+}));
+function element(tag, text, className = '') {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function actionButton(label, handler, unavailable = false) {
+  const button = element('button', label, 'secondary'); button.type = 'button';
+  button.dataset.unavailable = String(unavailable); button.disabled = mutationPending || unavailable;
+  button.addEventListener('click', handler); return button;
+}
+function coverPath(preset) { return '/covers/' + (covers[preset] ?? covers.WARM_WAVES) + '.svg'; }
+function updateCoverPreview() {
+  $('cover-preview').src = coverPath($('playlist-cover').value);
+  $('cover-preview').alt = $('playlist-cover').selectedOptions[0].textContent + ' cover preview';
+}
+$('playlist-cover').addEventListener('change', updateCoverPreview);
+async function loadPlaylists() {
+  const version = ++playlistVersion;
+  $('playlist-message').textContent = 'Finding your soundtracks…';
+  $('playlist-previous').disabled = $('playlist-next').disabled = true;
+  try {
+    const { body, headers } = await api('/api/playlists?page=' + playlistPage + '&size=12');
+    if (version !== playlistVersion) return;
+    playlistPages = Number(headers.get('X-Total-Pages'));
+    if (playlistPage > 0 && playlistPage >= playlistPages) { playlistPage = Math.max(0, playlistPages - 1); return await loadPlaylists(); }
+    $('playlist-list').replaceChildren();
+    if (!body.length) $('playlist-list').append(element('p', 'No soundtracks yet. Create one for a chapter, a mood or a moment.', 'empty'));
+    body.forEach(playlist => {
+      const card = element('article', undefined, 'song-card'), image = element('img'), copy = element('div', undefined, 'song-copy');
+      image.src = coverPath(playlist.coverPreset); image.alt = '';
+      copy.append(element('h3', playlist.name), element('p', playlist.context ?? ''), actionButton('Open ' + playlist.name, () => openPlaylist(playlist.id)));
+      card.append(image, copy); $('playlist-list').append(card);
+    });
+    $('playlist-page').textContent = playlistPages ? 'Page ' + (playlistPage + 1) + ' of ' + playlistPages : 'No soundtracks';
+    $('playlist-message').textContent = headers.get('X-Total-Count') + ' soundtracks in your space.';
+    $('playlist-previous').disabled = mutationPending || playlistPage === 0;
+    $('playlist-next').disabled = mutationPending || playlistPage + 1 >= playlistPages;
+  } catch (error) { if (version === playlistVersion) $('playlist-message').textContent = error.message + ' Reopen Life soundtracks to retry.'; }
+}
+$('playlist-previous').addEventListener('click', () => { if (playlistPage > 0) { playlistPage--; loadPlaylists(); } });
+$('playlist-next').addEventListener('click', () => { if (playlistPage + 1 < playlistPages) { playlistPage++; loadPlaylists(); } });
+function closePlaylistEditor() {
+  editingPlaylistId = null; $('playlist-editor').hidden = true; $('playlist-form').reset();
+  $('playlist-name').setCustomValidity(''); $('playlist-end').setCustomValidity(''); $('playlist-form-message').textContent = '';
+}
+function openPlaylistEditor(playlist = null) {
+  if (mutationPending) return;
+  closePlaylistEditor(); editingPlaylistId = playlist?.id ?? null;
+  $('playlist-editor-heading').textContent = playlist ? 'Edit your soundtrack' : 'Create a soundtrack';
+  $('playlist-name').value = playlist?.name ?? ''; $('playlist-context').value = playlist?.context ?? '';
+  $('playlist-start').value = playlist?.startsOn ?? ''; $('playlist-end').value = playlist?.endsOn ?? '';
+  $('playlist-cover').value = playlist?.coverPreset ?? 'WARM_WAVES';
+  updateCoverPreview(); $('playlist-editor').hidden = false; $('playlist-name').focus();
+}
+$('new-playlist').addEventListener('click', () => openPlaylistEditor());
+$('edit-playlist').addEventListener('click', () => { if (selectedPlaylist) openPlaylistEditor(selectedPlaylist); });
+$('cancel-playlist').addEventListener('click', () => { closePlaylistEditor(); $('new-playlist').focus(); });
+for (const id of ['playlist-name', 'playlist-start', 'playlist-end']) $(id).addEventListener('input', () => {
+  $('playlist-name').setCustomValidity(''); $('playlist-end').setCustomValidity('');
+});
+$('playlist-form').addEventListener('submit', async event => {
+  event.preventDefault(); if (mutationPending) return;
+  $('playlist-name').setCustomValidity($('playlist-name').value.trim() ? '' : 'Give your soundtrack a name.');
+  $('playlist-end').setCustomValidity($('playlist-start').value && $('playlist-end').value && $('playlist-end').value < $('playlist-start').value ? 'Choose an end date on or after the start date.' : '');
+  if (!$('playlist-form').reportValidity()) return;
+  const id = editingPlaylistId;
+  const details = { name: $('playlist-name').value.trim(), context: $('playlist-context').value.trim(), startsOn: $('playlist-start').value || null, endsOn: $('playlist-end').value || null, coverPreset: $('playlist-cover').value };
+  setMutationPending(true); $('playlist-form-message').textContent = 'Saving your soundtrack…';
+  try {
+    await refreshCsrf();
+    const { body } = await api(id === null ? '/api/playlists' : '/api/playlists/' + id, { method: id === null ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token }, body: JSON.stringify(details) });
+    closePlaylistEditor(); selectedPlaylist = body; renderPlaylist();
+    playlistPage = 0; await loadPlaylists(); pickerPage = 0; await loadPicker();
+    $('playlist-message').textContent = 'Saved “' + body.name + '”.';
+  } catch (error) { $('playlist-form-message').textContent = error instanceof TypeError ? 'Could not confirm the save. Check your soundtracks before retrying; your details are still here.' : error.message; }
+  finally { setMutationPending(false); if ($('playlist-editor').hidden && currentAccount && activeView === 'soundtracks') $('playlist-detail-heading').focus(); }
+});
+async function openPlaylist(id, focus = true) {
+  if (mutationPending) return;
+  const version = ++detailVersion; $('track-message').textContent = ''; $('playlist-message').textContent = 'Opening your soundtrack…';
+  try {
+    const { body } = await api('/api/playlists/' + id);
+    if (version !== detailVersion) return;
+    selectedPlaylist = body; renderPlaylist(); pickerPage = 0; await loadPicker();
+    if (version !== detailVersion) return;
+    $('playlist-message').textContent = '';
+    if (focus) $('playlist-detail-heading').focus();
+  } catch (error) { if (version === detailVersion) { $('playlist-message').textContent = error.message; if (error.status === 404) { selectedPlaylist = null; $('playlist-detail').hidden = true; } } }
+}
+function renderPlaylist() {
+  if (!selectedPlaylist || !currentAccount) return;
+  const playlist = selectedPlaylist;
+  $('playlist-detail').hidden = false; $('playlist-detail-heading').textContent = playlist.name;
+  $('detail-cover').src = coverPath(playlist.coverPreset); $('playlist-context-copy').textContent = playlist.context ?? '';
+  $('playlist-period').textContent = [playlist.startsOn ? 'From ' + playlist.startsOn : '', playlist.endsOn ? 'Until ' + playlist.endsOn : ''].filter(Boolean).join(' · ');
+  $('playlist-tracks').replaceChildren();
+  if (!playlist.songs.length) $('playlist-tracks').append(element('li', 'Your soundtrack is quiet for now. Add a song below.'));
+  playlist.songs.forEach((track, index) => {
+    const row = element('li'), actions = element('div', undefined, 'actions');
+    const up = actionButton('Move up', () => moveTrack(index, -1), index === 0); up.setAttribute('aria-label', 'Move ' + track.song.title + ' up');
+    const down = actionButton('Move down', () => moveTrack(index, 1), index === playlist.songs.length - 1); down.setAttribute('aria-label', 'Move ' + track.song.title + ' down');
+    const remove = actionButton('Remove from soundtrack', () => changeTracks('remove', track.song.id)); remove.setAttribute('aria-label', 'Remove ' + track.song.title + ' from soundtrack');
+    actions.append(up, down, remove); row.append(element('strong', track.song.title), element('p', track.song.artist), actions); $('playlist-tracks').append(row);
+  });
+}
+$('close-playlist').addEventListener('click', () => {
+  detailVersion++; pickerVersion++; selectedPlaylist = null; $('playlist-detail').hidden = true; closePlaylistEditor(); $('soundtracks-heading').focus();
+});
+async function loadPicker() {
+  if (!selectedPlaylist) return;
+  const id = selectedPlaylist.id, version = ++pickerVersion;
+  $('picker-previous').disabled = $('picker-next').disabled = true;
+  try {
+    const query = new URLSearchParams({ q: $('picker-query').value, page: pickerPage, size: 12 });
+    const { body, headers } = await api('/api/songs?' + query);
+    if (version !== pickerVersion || selectedPlaylist?.id !== id) return;
+    pickerPages = Number(headers.get('X-Total-Pages'));
+    if (pickerPage > 0 && pickerPage >= pickerPages) { pickerPage = Math.max(0, pickerPages - 1); return await loadPicker(); }
+    const added = new Set(selectedPlaylist.songs.map(track => track.song.id)); $('picker-results').replaceChildren();
+    if (!body.length) $('picker-results').append(element('p', 'No songs found. Add a song in your Library or try another search.', 'empty'));
+    body.forEach(song => {
+      const row = element('div', undefined, 'picker-row'), copy = element('div'); copy.append(element('strong', song.title), element('p', song.artist));
+      const add = actionButton(added.has(song.id) ? 'Added' : 'Add', () => changeTracks('add', song.id), added.has(song.id));
+      add.setAttribute('aria-label', (added.has(song.id) ? 'Already added ' : 'Add ') + song.title);
+      row.append(copy, add); $('picker-results').append(row);
+    });
+    $('picker-page').textContent = pickerPages ? 'Page ' + (pickerPage + 1) + ' of ' + pickerPages : 'No songs';
+    $('picker-previous').disabled = mutationPending || pickerPage === 0;
+    $('picker-next').disabled = mutationPending || pickerPage + 1 >= pickerPages;
+  } catch (error) { if (version === pickerVersion) $('track-message').textContent = error.message + ' Use Find songs to retry.'; }
+}
+$('picker-form').addEventListener('submit', event => { event.preventDefault(); pickerPage = 0; loadPicker(); });
+$('picker-previous').addEventListener('click', () => { if (pickerPage > 0) { pickerPage--; loadPicker(); } });
+$('picker-next').addEventListener('click', () => { if (pickerPage + 1 < pickerPages) { pickerPage++; loadPicker(); } });
+async function changeTracks(action, songId, order = null) {
+  if (mutationPending || !selectedPlaylist) return;
+  const id = selectedPlaylist.id; setMutationPending(true); $('track-message').textContent = 'Saving your soundtrack…';
+  try {
+    await refreshCsrf();
+    const path = action === 'order' ? '/api/playlists/' + id + '/songs/order' : '/api/playlists/' + id + '/songs' + (action === 'remove' ? '/' + songId : '');
+    const options = { method: action === 'order' ? 'PUT' : action === 'remove' ? 'DELETE' : 'POST', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token } };
+    if (action !== 'remove') options.body = JSON.stringify(action === 'order' ? { songIds: order } : { songId });
+    const result = await api(path, options); selectedPlaylist = result.body ?? (await api('/api/playlists/' + id)).body;
+    renderPlaylist(); await loadPicker();
+    $('track-message').textContent = action === 'remove' ? 'Removed from this soundtrack. The song is still in your Library.' : 'Soundtrack saved.';
+  } catch (error) { $('track-message').textContent = error.message + ' Reopen this soundtrack to refresh before trying again.'; }
+  finally { setMutationPending(false); if (currentAccount && activeView === 'soundtracks') $('playlist-detail-heading').focus(); }
+}
+function moveTrack(index, direction) {
+  if (!selectedPlaylist || mutationPending) return;
+  const order = selectedPlaylist.songs.map(track => track.song.id), next = index + direction;
+  if (next < 0 || next >= order.length) return;
+  [order[index], order[next]] = [order[next], order[index]]; changeTracks('order', null, order);
+}
+$('delete-playlist').addEventListener('click', () => {
+  if (!selectedPlaylist || mutationPending) return;
+  $('playlist-delete-description').textContent = 'Delete “' + selectedPlaylist.name + '”? This removes the soundtrack and its song list. Your songs stay in your Library.';
+  $('playlist-delete-message').textContent = ''; $('playlist-delete-dialog').showModal();
+});
+$('keep-playlist').addEventListener('click', () => $('playlist-delete-dialog').close());
+$('playlist-delete-dialog').addEventListener('cancel', event => { if (mutationPending) event.preventDefault(); });
+$('confirm-delete-playlist').addEventListener('click', async () => {
+  if (!selectedPlaylist || mutationPending) return;
+  const id = selectedPlaylist.id; setMutationPending(true); $('playlist-delete-message').textContent = 'Deleting your soundtrack…';
+  try {
+    await refreshCsrf(); await api('/api/playlists/' + id, { method: 'DELETE', headers: { [csrf.headerName]: csrf.token } });
+    selectedPlaylist = null; detailVersion++; pickerVersion++; $('playlist-detail').hidden = true;
+    closePlaylistEditor(); $('playlist-delete-dialog').close(); await loadPlaylists();
+    $('playlist-message').textContent = 'Soundtrack deleted. Your songs are still in your Library.';
+  } catch (error) { $('playlist-delete-message').textContent = error.message; }
+  finally { setMutationPending(false); if ($('playlist-delete-dialog').open) $('keep-playlist').focus(); else if (currentAccount) $('new-playlist').focus(); }
+});
+$('account-deletion').addEventListener('toggle', () => {
+  if (!$('account-deletion').open && !mutationPending) { $('delete-account-form').reset(); $('account-message').textContent = ''; }
+});
+$('delete-account-form').addEventListener('submit', async event => {
+  event.preventDefault(); if (mutationPending || !$('delete-account-form').reportValidity()) return;
+  setMutationPending(true); $('account-message').textContent = 'Deleting your account…';
+  try {
+    await refreshCsrf();
+    await api('/api/auth/me', { method: 'DELETE', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token }, body: JSON.stringify({ password: $('delete-password').value }) });
+    signedIn(null); history.replaceState(null, '', '#library'); await showView();
+    message('Your account and music data have been deleted.');
+  } catch (error) {
+    if (error.status === 401) {
+      try { await api('/api/auth/me'); } catch { message('Your session ended. Sign in again.'); }
+    }
+    if (currentAccount) $('account-message').textContent = error.message;
+  } finally { $('delete-password').value = ''; setMutationPending(false); }
+});
+
+try { signedIn((await api('/api/auth/me')).body); await refreshCsrf(); await showView(); }
+catch { signedIn(null); message('Sign in to open your space.'); }
+
