@@ -12,7 +12,7 @@
   <aside class="sidebar">
     <a class="brand" href="/" aria-label="Sonara home"><svg class="brand-mark" viewBox="0 0 40 36" width="40" height="36" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 17v2M6.5 14v8M11 10v16M15.5 6v24M20 2v32M24.5 6v24M29 10v16M33.5 14v8M38 17v2"/></g></svg> Sonara</a>
     <p class="tagline">Remember what the<br>music meant to you.</p>
-    <nav aria-label="Main navigation"><a href="#library" aria-current="page">Your library</a></nav>
+    <nav aria-label="Main navigation"><a href="#library" aria-current="page">Your library</a><a href="#soundtracks">Life soundtracks</a><a href="#settings">Settings</a></nav>
     <p class="sidebar-note">A little space for the music<br>you keep coming back to.</p>
     <div id="account" hidden><p id="account-email"></p><button id="sign-out" class="quiet">Sign out</button></div>
   </aside>
@@ -54,6 +54,46 @@
       <div id="songs" class="song-grid" aria-busy="false"></div>
       <div class="pagination"><button id="previous" class="secondary">Previous</button><span id="page-info"></span><button id="next" class="secondary">Next</button></div>
     </section>
+
+    <section id="soundtracks" hidden aria-labelledby="soundtracks-heading">
+      <div class="section-heading"><div><p class="eyebrow">CHAPTERS OF YOUR LIFE</p><h2 id="soundtracks-heading" tabindex="-1">Life soundtracks</h2></div><button id="new-playlist" type="button">Create a soundtrack</button></div>
+      <p>Collect songs for a chapter, a mood or a moment.</p>
+      <section id="playlist-editor" class="song-editor" hidden aria-labelledby="playlist-editor-heading">
+        <h2 id="playlist-editor-heading">Create a soundtrack</h2>
+        <form id="playlist-form">
+          <label for="playlist-name">Name</label><input id="playlist-name" required maxlength="120">
+          <label for="playlist-context">What is this soundtrack for? (optional)</label><textarea id="playlist-context" rows="3" maxlength="500"></textarea>
+          <div class="song-fields"><div><label for="playlist-start">From (optional)</label><input id="playlist-start" type="date"></div><div><label for="playlist-end">Until (optional)</label><input id="playlist-end" type="date"></div></div>
+          <label for="playlist-cover">Cover</label><select id="playlist-cover"><option value="WARM_WAVES">Warm waves</option><option value="LAVENDER_DUSK">Lavender dusk</option><option value="SAGE_LINES">Sage lines</option></select>
+          <img id="cover-preview" class="cover-preview" src="/covers/warm-waves.svg" alt="Warm waves cover preview">
+          <p id="playlist-form-message" role="status" aria-live="polite"></p>
+          <div class="actions"><button type="submit">Save soundtrack</button><button id="cancel-playlist" class="secondary" type="button">Cancel</button></div>
+        </form>
+      </section>
+      <p id="playlist-message" role="status" aria-live="polite"></p>
+      <div id="playlist-list" class="song-grid"></div>
+      <div class="pagination"><button id="playlist-previous" class="secondary">Previous soundtracks</button><span id="playlist-page"></span><button id="playlist-next" class="secondary">Next soundtracks</button></div>
+      <section id="playlist-detail" hidden aria-labelledby="playlist-detail-heading">
+        <div class="section-heading"><h2 id="playlist-detail-heading" tabindex="-1"></h2><div class="actions"><button id="edit-playlist" class="secondary">Edit details</button><button id="delete-playlist" class="secondary">Delete soundtrack</button><button id="close-playlist" class="secondary">Close soundtrack</button></div></div>
+        <img id="detail-cover" class="cover-preview" alt="">
+        <p id="playlist-context-copy" class="preserve-lines"></p><p id="playlist-period"></p>
+        <p id="track-message" role="status" aria-live="polite"></p>
+        <ol id="playlist-tracks" class="track-list"></ol>
+        <h3>Add from your Library</h3><p class="hint">Removing a song here keeps it in your Library. Move up and Move down save the song order.</p>
+        <form id="picker-form" class="search picker-search" role="search"><div><label for="picker-query">Find a song to add</label><input id="picker-query" type="search" maxlength="255"></div><button type="submit">Find songs</button></form>
+        <div id="picker-results" class="picker-results"></div>
+        <div class="pagination"><button id="picker-previous" class="secondary">Previous songs</button><span id="picker-page"></span><button id="picker-next" class="secondary">Next songs</button></div>
+      </section>
+    </section>
+    <section id="settings" hidden aria-labelledby="settings-heading">
+      <div class="section-heading"><div><p class="eyebrow">YOUR SPACE</p><h2 id="settings-heading" tabindex="-1">Account and privacy</h2></div></div>
+      <div class="song-editor"><h3>Your account</h3><p id="settings-email"></p><p>Your Library and life soundtracks are private to your account. Other accounts cannot browse them.</p><p class="hint">You are signed out after 30 minutes of inactivity. Use Sign out when you finish on a shared device.</p></div>
+      <details id="account-deletion" class="song-editor"><summary>Delete your account</summary>
+        <p>This permanently deletes your account, songs and life soundtracks. It cannot be undone.</p>
+        <form id="delete-account-form"><label for="delete-password">Current password</label><input id="delete-password" type="password" required autocomplete="current-password" maxlength="72"><label class="checkbox-label" for="delete-understood"><input id="delete-understood" type="checkbox" required> I understand that my account and music data will be permanently deleted.</label><p id="account-message" role="status" aria-live="polite"></p><button type="submit" class="danger">Permanently delete my account</button></form>
+      </details>
+    </section>
+    <dialog id="playlist-delete-dialog" aria-labelledby="playlist-delete-heading" aria-describedby="playlist-delete-description"><h2 id="playlist-delete-heading">Delete this soundtrack?</h2><p id="playlist-delete-description"></p><p id="playlist-delete-message" role="status" aria-live="polite"></p><div class="actions"><button id="keep-playlist" class="secondary" autofocus>Keep soundtrack</button><button id="confirm-delete-playlist" class="danger">Delete soundtrack</button></div></dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
       <h2 id="delete-heading">Delete this song?</h2>
       <p id="delete-description"></p>

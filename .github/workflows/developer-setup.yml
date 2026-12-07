@@ -66,7 +66,7 @@ jobs:
     name: Compose startup and restart persistence
     needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: sonara
@@ -94,6 +94,25 @@ jobs:
         run: docker compose up -d --wait db
       - name: Verify real-server CRUD and persistence after app and database recreation
         run: python3 ../scripts/verify_setup.py
+      - name: Install the browser test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sonara-browser" --no-save playwright@1.57.0
+          "$RUNNER_TEMP/sonara-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify the connected screens in a real browser
+        run: |
+          SONARA_PLAYWRIGHT_MODULE="file://$RUNNER_TEMP/sonara-browser/node_modules/playwright/index.mjs" python3 - <<'PYTHON'
+          from pathlib import Path
+          import subprocess
+          import sys
+          sys.path.insert(0, str(Path('../scripts').resolve()))
+          from verify_setup import start, stop
+          with Path('target/frontend-smoke.log').open('w') as log:
+              process = start(log)
+              try:
+                  subprocess.run(['node', '../scripts/verify_frontend.mjs'], check=True)
+              finally:
+                  stop(process)
+          PYTHON
       - name: Show failure diagnostics
         if: failure()
         run: |
@@ -105,7 +124,9 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: setup-walkthrough-log
-          path: sonara/target/setup-smoke.log
+          path: |
+            sonara/target/*smoke.log
+            sonara/target/frontend-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Remove only this CI run's disposable database
