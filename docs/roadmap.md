@@ -7,7 +7,7 @@ Updated 7 December 2026 to the owner's approved music-journal concept. Sprints a
 | Sprint | Outcome | Issues in delivery order | Status |
 | --- | --- | --- | --- |
 | 1 | Reproducible, validated and tested song API | #2, #3, #4 | Complete; 73 tests and both CI jobs passed |
-| 2 | Searchable catalogue and ordered playlist foundations | #5, #6 | Ready; #5 is next |
+| 2 | Searchable catalogue and ordered playlist foundations | #5, #6 | In progress; #5 complete in PR #27, #6 ready next |
 | 3 | Migrations, accounts and personal-library ownership | #11, #9 | Backlog |
 | 4 | Approved responsive shell, account screens and life soundtracks | #7, #10, #8 | Backlog |
 | 5 | Core private journal: dated entries, stars, notes, tags, feed and fast logging | #16, #19, #20, #25 | Backlog — first journal release scope |
@@ -19,7 +19,7 @@ Issue links: [GitHub tracker #1](https://github.com/Unathi07/sonara/issues/1) co
 
 ## Order and dependencies
 
-1. Keep verified Sprint 1 closed. Implement search #5, then playlist/membership foundations #6.
+1. Keep verified Sprint 1 and search #5 closed. Implement playlist/membership foundations #6 next.
 2. Introduce migrations #11 against the supported song/playlist schema before account migrations #9. #11 no longer depends on future UI or end-to-end release work, which avoids blocking private journal data on release hardening.
 3. Build the homey shell/library #7, connect account screens #10, then life soundtracks #8. Only ship routes/controls when their data flows are connected.
 4. Implement private dated entries #16, personal tags #19, the searchable timeline #20 and quick capture #25. These are the product's core, not post-release add-ons.
