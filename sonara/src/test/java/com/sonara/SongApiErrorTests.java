@@ -18,7 +18,7 @@ class SongApiErrorTests {
     @Test
     void unexpectedServiceFailureReturnsASafeServerError() throws Exception {
         SongService service = mock(SongService.class);
-        when(service.getAllSongs()).thenThrow(new IllegalStateException("synthetic private storage details"));
+        when(service.searchSongs("", "", 0, 20)).thenThrow(new IllegalStateException("synthetic private storage details"));
         MockMvc mvc = standaloneSetup(new SongController(service))
                 .setControllerAdvice(new ApiExceptionHandler()).build();
 

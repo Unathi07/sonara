@@ -25,8 +25,18 @@ public class SongController {
     }
 
     @GetMapping
-    public List<Song> getAllSongs() {
-        return songService.getAllSongs();
+    public ResponseEntity<List<Song>> getAllSongs(
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "") String genre,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        var results = songService.searchSongs(q, genre, page, size);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", Long.toString(results.getTotalElements()))
+                .header("X-Total-Pages", Integer.toString(results.getTotalPages()))
+                .header("X-Page", Integer.toString(page))
+                .header("X-Page-Size", Integer.toString(size))
+                .body(results.getContent());
     }
 
     @GetMapping("/{id}")

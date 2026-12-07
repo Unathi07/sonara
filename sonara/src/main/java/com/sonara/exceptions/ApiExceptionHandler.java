@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -41,8 +42,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException exception, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        return new ResponseEntity<>(new ApiError(400, "Song ID must be a whole number",
-                Map.of("id", "Use a whole-number ID within the supported range")), headers, status);
+        String field = exception instanceof MethodArgumentTypeMismatchException mismatch
+                ? mismatch.getName() : "id";
+        return new ResponseEntity<>(new ApiError(400, "Invalid numeric parameter",
+                Map.of(field, "Use a whole number within the supported range")), headers, status);
+    }
+
+    @ExceptionHandler(InvalidSongQueryException.class)
+    public ResponseEntity<ApiError> handleInvalidSongQuery(InvalidSongQueryException exception) {
+        return ResponseEntity.badRequest().body(new ApiError(400, "Invalid song query",
+                Map.of(exception.getField(), exception.getMessage())));
     }
 
     @ExceptionHandler(SongNotFoundException.class)

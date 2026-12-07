@@ -85,7 +85,7 @@ def main():
             song_id = created["id"]
             assert {key: created[key] for key in song} == song
             assert request("GET", f"/{song_id}") == created
-            assert any(item["id"] == song_id for item in request("GET"))
+            assert any(item["id"] == song_id for item in request("GET", "?q=" + song["title"].replace(" ", "%20")))
             invalid = dict(song, title=" ", durationSeconds=0)
             error = request("PUT", f"/{song_id}", invalid, expected=400)
             assert error["status"] == 400 and "title" in error["errors"]

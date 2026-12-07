@@ -1,4 +1,4 @@
-# Sonara 🎵
+# Sonara ??
 
 **Remember what the music meant to you.**
 
@@ -13,7 +13,7 @@ Built by [Unathi Makhubela](https://github.com/Unathi07) with Java, Spring Boot 
 The current backend provides an API to:
 
 - **Add songs** with their title, artist, genre and duration.
-- **Browse your catalogue** or retrieve a song by its ID.
+- **Search titles/artists, filter genre and browse bounded pages**, or retrieve a song by its ID.
 - **Edit song details** as your collection changes.
 - **Remove songs** from the catalogue.
 - **Store song records in PostgreSQL** through Spring Data JPA.
@@ -118,7 +118,7 @@ Use the ID returned when creating a song for subsequent requests. See the [API n
 
 The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed 73 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1 is complete. Search, filters and pagination are next, followed by playlist foundations. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
+Sprint 1 is complete. Search, filters and pagination are implemented on the feature branch for #5, pending verification and merge; playlist foundations follow. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 

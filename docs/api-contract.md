@@ -4,7 +4,7 @@ Base URL for local development: `http://localhost:8080`. The current API is for 
 
 | Method | Path | Success | Missing song |
 | --- | --- | --- | --- |
-| GET | `/api/songs` | 200 with a JSON array; no pagination | Not applicable |
+| GET | `/api/songs` | 200 with a paginated JSON array and count headers | Not applicable |
 | GET | `/api/songs/{id}` | 200 with the song | 404 with an API error |
 | POST | `/api/songs` | 201 with the saved song and generated ID | Not applicable |
 | PUT | `/api/songs/{id}` | 200 with the updated song; ID unchanged | 404 with an API error |
@@ -50,7 +50,7 @@ Errors handled by the API use the same JSON structure:
 }
 ```
 
-The errors object contains actionable messages keyed by field. It is empty for errors that do not belong to an individual validated field. Malformed JSON, missing bodies, invalid types, submitted IDs and unknown fields return 400 with guidance about the accepted request shape. Path conversion failures have an `id` message.
+The errors object contains actionable messages keyed by field. It is empty for errors that do not belong to an individual validated field. Malformed JSON, missing bodies, invalid types, submitted IDs and unknown fields return 400 with guidance about the accepted request shape. Numeric conversion failures have a message keyed by the parameter (`id`, `page` or `size`).
 
 A missing song returns:
 
@@ -70,4 +70,21 @@ Deleting an existing song returns 204; deleting it again returns 404. Unsupporte
 
 Run `sh mvnw -B verify` from the Maven application directory with Docker running. The test database is created automatically; no `.env` or Compose database is needed. Use `.\mvnw.cmd -B verify` on Windows. The root `songs.http` provides manual examples; use IDs returned by your own create requests for successful read/update/delete calls.
 
-See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Search and pagination (#5), playlists (#6), and authentication/ownership (#9) remain planned.
+See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Playlists (#6) and authentication/ownership (#9) remain planned.
+
+## Catalogue search and pagination
+
+`GET /api/songs?q=night&genre=Soul&page=0&size=20`
+
+- `q`: case-insensitive literal substring of title OR artist. `%`, `_` and `!` are literal characters, not wildcards. The complete text is matched; it is not split into words.
+- `genre`: case-insensitive exact match after trimming stored and requested genre whitespace. Combines with `q` using AND. Null genres do not match a nonblank filter.
+- Both filters are optional, trimmed, and limited to 255 characters after trimming. Blank filters are ignored. Matching follows PostgreSQL's lower-case rules for stored text; no accent folding is performed.
+- `page`: zero-based integer, default 0, supported range 0-1000000.
+- `size`: integer, default 20, supported range 1-100. Empty pagination values use defaults; malformed, fractional, overflowing or out-of-range values return 400 using the shared error structure.
+- Results are always ordered by unique `id` ascending. The endpoint does not accept client-selected sorting. Pagination is deterministic for an unchanged catalogue; concurrent inserts/deletes can change later pages.
+- The body remains an array of song objects. Existing clients must now request additional pages when their catalogue exceeds 20 songs.
+- Response headers: `X-Total-Count` (all matching songs), `X-Total-Pages`, `X-Page` (requested index), and `X-Page-Size` (requested size). No matches have total pages 0. A page beyond the final result returns 200 with `[]` and the matching totals.
+
+No schema change is required. Filtering and pagination run in PostgreSQL, rather than loading the full catalogue into Java. Leading-substring matching can scan a large catalogue; search indexing can be considered when measurements justify it.
+
+`SongSearchTests` covers combined title/artist/genre matching, literal wildcards, blank/overlong filters, defaults and limits, stable duplicate-name ordering, empty results and invalid numeric input against isolated PostgreSQL.
