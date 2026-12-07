@@ -3,6 +3,7 @@ package com.sonara.models;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /** An independent private reflection; never serialized directly by the API. */
 @Entity
@@ -27,13 +28,13 @@ public class JournalEntry {
     protected JournalEntry() { }
     public JournalEntry(Long ownerId, Song song, LocalDate date, Integer rating, String note) {
         this.ownerId = ownerId;
-        this.createdAt = Instant.now();
+        this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         replace(song, date, rating, note);
         this.updatedAt = this.createdAt;
     }
     public void replace(Song song, LocalDate date, Integer rating, String note) {
         this.song = song; this.entryDate = date; this.rating = rating; this.note = note;
-        this.updatedAt = Instant.now();
+        this.updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
     public Long getId() { return id; }
     public Long getOwnerId() { return ownerId; }

@@ -37,7 +37,10 @@ class JournalEntryApiTests extends PostgresIntegrationTest {
         var result = mvc.perform(post("/api/entries").contentType(MediaType.APPLICATION_JSON).content(body(date, rating, note)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.createdAt").isNotEmpty())
                 .andExpect(jsonPath("$.updatedAt").isNotEmpty()).andExpect(jsonPath("$.ownerId").doesNotExist()).andReturn();
-        return json.readTree(result.getResponse().getContentAsString()).get("id").longValue();
+        long id = json.readTree(result.getResponse().getContentAsString()).get("id").longValue();
+        mvc.perform(get("/api/entries/{id}", id)).andExpect(status().isOk())
+                .andExpect(content().json(result.getResponse().getContentAsString()));
+        return id;
     }
     @Test void repeatedReflectionsKeepIndependentHistoryAndCanBeClearedOrDeleted() throws Exception {
         long first = create("2026-12-01", 5, "First thought\nStill mine");
