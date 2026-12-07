@@ -72,3 +72,13 @@ DELETE {{baseUrl}}/api/songs/{{songId}}
 
 ### Delete a known missing song (404)
 DELETE {{baseUrl}}/api/songs/{{missingSongId}}
+
+### Search title or artist and filter genre (200, array plus pagination headers)
+GET {{baseUrl}}/api/songs?q=demo&genre=Soul&page=0&size=10
+Accept: application/json
+
+### Next page (200; may be empty)
+GET {{baseUrl}}/api/songs?page=1&size=10
+
+### Reject unsupported page size (400)
+GET {{baseUrl}}/api/songs?size=101
