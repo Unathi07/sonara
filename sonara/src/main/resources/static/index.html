@@ -43,7 +43,7 @@
             <div><label for="song-duration">Duration (seconds)</label><input id="song-duration" type="number" required min="1" max="2147483647" step="1" aria-describedby="duration-hint"><p class="hint" id="duration-hint">For example, 210 seconds is 3 minutes 30 seconds.</p></div>
           </div>
           <p id="song-message" role="status" aria-live="polite"></p>
-          <div class="actions"><button type="submit">Save song</button><button id="cancel-song" type="button" class="secondary">Cancel</button></div>
+          <div class="actions"><button id="save-song" type="submit">Save song</button><button id="cancel-song" type="button" class="secondary">Cancel</button></div>
         </form>
       </section>
       <form id="search-form" class="search" role="search">
@@ -54,6 +54,12 @@
       <div id="songs" class="song-grid" aria-busy="false"></div>
       <div class="pagination"><button id="previous" class="secondary">Previous</button><span id="page-info"></span><button id="next" class="secondary">Next</button></div>
     </section>
+    <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
+      <h2 id="delete-heading">Delete this song?</h2>
+      <p id="delete-description"></p>
+      <p id="delete-message" role="status" aria-live="polite"></p>
+      <div class="actions"><button id="cancel-delete" type="button" class="secondary" autofocus>Keep song</button><button id="confirm-delete" type="button" class="danger">Delete song</button></div>
+    </dialog>
     <footer>SONARA <span aria-hidden="true">·</span> A home for your music.</footer>
   </main>
 </body>

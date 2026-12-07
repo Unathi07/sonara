@@ -45,6 +45,10 @@ input { width: 100%; min-height: 46px; border: 1px solid #a8ab9e; border-radius:
 .song-copy { padding: 18px; overflow-wrap: anywhere; }
 .song-copy h3 { font-size: 1.05rem; margin: 0; }
 .song-copy p { margin: 4px 0; color: var(--muted); font-size: .9rem; }
+.song-copy .actions { margin-top: 16px; }
+.danger { background: #8c342b; color: white; }
+dialog { color: var(--ink); background: #fffdf9; border: 1px solid var(--line); border-radius: 16px; padding: 28px; width: min(440px, calc(100% - 32px)); overflow-wrap: anywhere; }
+dialog::backdrop { background: rgb(41 44 41 / 55%); }
 .empty { padding: 36px; border: 1px dashed #a8ab9e; border-radius: 12px; grid-column: 1 / -1; color: var(--muted); }
 .pagination { justify-content: center; margin: 28px 0; }
 #message { min-height: 1.6em; overflow-wrap: anywhere; }
