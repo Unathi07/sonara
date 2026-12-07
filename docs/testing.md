@@ -34,8 +34,10 @@ Validation tests use transaction rollback. The committed API tests have no outer
 | `SongValidationTests.java` | Existing input/ID/error checks, now on isolated PostgreSQL |
 | `SongApiTests.java` | Empty/multiple-song lists, committed CRUD, unrelated-record preservation and failed-operation checks |
 | `SongApiErrorTests.java` | Simulated unexpected service failure returns a generic 500 without internal details |
+| `SongSearchTests.java` | Literal title/artist matching, genre filters, stable pagination and query validation |
+| `PlaylistApiTests.java` | Committed playlist/membership CRUD, date/JSON rules, covers, order/limits, deletion safety and concurrent appends/duplicates |
 
-Java test paths above are under `sonara/src/test/java/com/sonara/` unless explicitly stated. No production application classes or database schema are changed by this testing task.
+Java test paths above are under `sonara/src/test/java/com/sonara/` unless explicitly stated. Playlist tests clean membership rows before playlist/song rows. Test classes are sequential; the dedicated concurrency case starts two requests against one playlist and verifies their committed result.
 
 ## Example: prove an update was saved
 
@@ -54,7 +56,11 @@ The second job uses the tested jar instead of building a different copy. Reports
 
 For the Compose walkthrough on your own machine, follow the separate setup steps in the development guide and use a disposable development database. Its persistence checks deliberately recreate the Compose database container while retaining its volume; they are separate from the isolated Maven test suite.
 
+The playlist feature extends the real-server script with collection creation, append/reorder, duplicate rejection, referenced-song deletion protection, restart persistence for details/order, membership removal/compaction and collection deletion that preserves catalogue songs. See [Playlists](playlists.md) for the code walkthrough and contract. Current branch results are recorded in the feature PR; the older verified run below records the earlier baseline.
+
 ## Verified result
+
+Playlist feature [run 47838966646](https://github.com/Unathi07/sonara/actions/runs/47838966646) passed on commit `535682c8ff4a9d166e1b76e7994053b25dec1f26`: 131 tests, zero failures/errors/skips, including 43 playlist cases. The second job passed real-server song/playlist behavior and preserved collection details and membership order across application restart/database-container recreation. This includes duplicate rejection, referenced-song protection and collection deletion preserving songs. Local Docker was unavailable; local Windows Maven attempts encountered cache/filesystem access errors, so no Windows runtime success is claimed. The earlier baseline follows for history.
 
 [GitHub Actions run](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed on Java 21 / Ubuntu:
 

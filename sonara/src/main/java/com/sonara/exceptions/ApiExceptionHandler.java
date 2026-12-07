@@ -1,6 +1,7 @@
 package com.sonara.exceptions;
 
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -26,15 +27,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, String> errors = new TreeMap<>();
         exception.getBindingResult().getFieldErrors().forEach(error ->
                 errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
-        return new ResponseEntity<>(new ApiError(400, "Invalid song details", errors), headers, status);
+        String message = exception.getParameter().getParameterType().getSimpleName().equals("SongRequest")
+                ? "Invalid song details" : "Invalid playlist details";
+        return new ResponseEntity<>(new ApiError(400, message, errors), headers, status);
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException exception, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        String message = "Body must be valid JSON with title, artist, optional genre and a whole-number "
-                + "durationSeconds. Do not supply id or unknown fields.";
+        String message = "Body must be valid JSON matching this endpoint's request fields and types. "
+                + "Use ISO dates, supported cover presets and whole-number IDs/durations. "
+                + "Do not supply server-owned IDs or unknown fields.";
         return new ResponseEntity<>(new ApiError(400, message, Map.of()), headers, status);
     }
 
@@ -58,6 +62,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiError> handleSongNotFound(SongNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError(404, exception.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(PlaylistException.class)
+    public ResponseEntity<ApiError> handlePlaylistFailure(PlaylistException exception) {
+        int status = switch (exception.getReason()) {
+            case INVALID -> 400;
+            case MISSING -> 404;
+            case CONFLICT -> 409;
+        };
+        return ResponseEntity.status(status).body(new ApiError(status, exception.getMessage(),
+                Map.of(exception.getField(), exception.getMessage())));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataConflict(DataIntegrityViolationException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(409,
+                "Change conflicts with existing data. Remove a song from its playlists before deleting it.", Map.of()));
     }
 
     @Override

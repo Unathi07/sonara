@@ -18,6 +18,17 @@ The current application uses `spring.jpa.hibernate.ddl-auto=update`. No versione
 
 ## Planned data model (not implemented)
 
+Playlist foundations are implemented and verified in PR #28, pending review/merge. They add:
+
+| Table | Columns / constraints |
+| --- | --- |
+| `playlist` | Identity ID; required name (120); optional context (500), starts_on/ends_on; required cover_preset (32) |
+| `playlist_song` | Identity membership ID; required playlist/song foreign keys and zero-based position; unique `(playlist_id,song_id)`; index `(playlist_id,position)` |
+
+The membership relationships do not cascade deletion to songs. Playlist mutations lock their playlist row; appends/removals/reorders keep contiguous positions. Positions are indexed but not unique so swapping order does not create transient uniqueness conflicts. Direct song deletion is rejected with 409 while memberships exist. API limits/details and schema reasoning are in [Playlists](playlists.md). Existing song rows/columns are preserved; the supported development schema will be baselined by #11.
+
+The following ownership/journal domains remain planned:
+
 | Domain | Planned purpose / rule |
 | --- | --- |
 | User / library ownership | Authentication-derived ownership; migration policy for existing catalogue data |

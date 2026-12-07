@@ -62,7 +62,7 @@ A missing song returns:
 }
 ```
 
-Deleting an existing song returns 204; deleting it again returns 404. Unsupported HTTP methods return 405 in the shared error format and retain the Allow header. Unexpected server failures return a generic 500 message; exception messages and stack traces are not sent to clients.
+Deleting an existing unreferenced song returns 204; deleting it again returns 404. A song still in a playlist returns 409 and remains intact; remove its memberships first. Unsupported HTTP methods return 405 in the shared error format and retain the Allow header. Unexpected server failures return a generic 500 message; exception messages and stack traces are not sent to clients.
 
 ## Verification and remaining work
 
@@ -70,7 +70,7 @@ Deleting an existing song returns 204; deleting it again returns 404. Unsupporte
 
 Run `sh mvnw -B verify` from the Maven application directory with Docker running. The test database is created automatically; no `.env` or Compose database is needed. Use `.\mvnw.cmd -B verify` on Windows. The root `songs.http` provides manual examples; use IDs returned by your own create requests for successful read/update/delete calls.
 
-See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Playlists (#6) and authentication/ownership (#9) remain planned.
+See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Playlist endpoints and their complete contract are documented in [Playlists](playlists.md). Authentication/ownership (#9) remains planned.
 
 ## Catalogue search and pagination
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Warm waves, an original Sonara cover</title>
+  <rect width="400" height="400" fill="#f4e7d5"/>
+  <circle cx="300" cy="96" r="58" fill="#dbab71"/>
+  <path d="M0 190 Q100 110 220 220 T400 190 V400 H0Z" fill="#bc613e"/>
+  <path d="M0 280 Q120 190 250 290 T400 260 V400 H0Z" fill="#753e38"/>
+</svg>

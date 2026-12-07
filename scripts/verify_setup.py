@@ -2,7 +2,7 @@
 
 Run from sonara/ after `docker compose up -d --wait db` and `sh mvnw verify`.
 This restarts the app and recreates the database container, preserving its volume.
-It creates and removes one fictional song. Never point it at a shared database.
+It creates/removes fictional songs and a playlist. Never point it at a shared database.
 """
 
 import json
@@ -18,9 +18,9 @@ from uuid import uuid4
 BASE_URL = "http://127.0.0.1:18080/api/songs"
 
 
-def request(method, path="", payload=None, expected=200):
+def request(method, path="", payload=None, expected=200, resource="songs"):
     data = None if payload is None else json.dumps(payload).encode()
-    req = Request(BASE_URL + path, data=data, method=method,
+    req = Request(BASE_URL.removesuffix("songs") + resource + path, data=data, method=method,
                   headers={"Content-Type": "application/json"})
     try:
         response = urlopen(req, timeout=5)
@@ -76,6 +76,8 @@ def main():
         raise RuntimeError("Port 18080 already has an app; stop it before this check")
     process = None
     song_id = None
+    extra_song_id = None
+    playlist_id = None
     with Path("target/setup-smoke.log").open("w") as log:
         try:
             process = start(log)
@@ -98,13 +100,40 @@ def main():
             assert {key: updated[key] for key in song} == song
             assert request("GET", f"/{song_id}") == updated
             print("PASS: create, list, read and update", flush=True)
+            extra_song_id = request("POST", payload=dict(song, title="Second fictional demo"), expected=201)["id"]
+            collection = request("POST", payload={"name": "Setup soundtrack", "context": "Fictional demo",
+                                 "startsOn": "2026-01-01", "endsOn": "2026-01-31",
+                                 "coverPreset": "SAGE_LINES"}, expected=201, resource="playlists")
+            playlist_id = collection["id"]
+            collection_path = f"/{playlist_id}"
+            for item in (song_id, extra_song_id):
+                request("POST", collection_path + "/songs", {"songId": item}, expected=201, resource="playlists")
+            request("POST", collection_path + "/songs", {"songId": song_id}, expected=409, resource="playlists")
+            request("DELETE", f"/{song_id}", expected=409)
+            ordered = request("PUT", collection_path + "/songs/order", {"songIds": [extra_song_id, song_id]}, resource="playlists")
+            assert [item["song"]["id"] for item in ordered["songs"]] == [extra_song_id, song_id]
+            request("PUT", collection_path + "/songs/order", {"songIds": [song_id]}, expected=400, resource="playlists")
+            assert request("GET", collection_path, resource="playlists") == ordered
+            print("PASS: playlist create, append, reorder, duplicate and deletion protection", flush=True)
             stop(process)
             process = None
             subprocess.run(["docker", "compose", "down"], check=True)
             subprocess.run(["docker", "compose", "up", "-d", "--wait", "db"], check=True)
             process = start(log)
             assert request("GET", f"/{song_id}") == updated
-            print("PASS: song survives app restart and database container recreation", flush=True)
+            assert request("GET", collection_path, resource="playlists") == ordered
+            print("PASS: songs, playlist details and order survive app restart and database container recreation", flush=True)
+            request("DELETE", collection_path + f"/songs/{extra_song_id}", expected=204, resource="playlists")
+            remaining = request("GET", collection_path, resource="playlists")["songs"]
+            assert len(remaining) == 1 and remaining[0]["position"] == 0 and remaining[0]["song"]["id"] == song_id
+            request("DELETE", collection_path, expected=204, resource="playlists")
+            request("GET", collection_path, expected=404, resource="playlists")
+            playlist_id = None
+            assert request("GET", f"/{song_id}") == updated
+            request("GET", f"/{extra_song_id}")
+            request("DELETE", f"/{extra_song_id}", expected=204)
+            extra_song_id = None
+            print("PASS: removing/deleting playlist keeps catalogue songs", flush=True)
             request("DELETE", f"/{song_id}", expected=204)
             request("GET", f"/{song_id}", expected=404)
             error = request("DELETE", f"/{song_id}", expected=404)
@@ -113,11 +142,18 @@ def main():
             song_id = None
             print("PASS: delete and missing-song response", flush=True)
         finally:
-            if song_id is not None and process is not None and process.poll() is None:
-                try:
-                    request("DELETE", f"/{song_id}", expected=204)
-                except Exception:
-                    pass
+            if process is not None and process.poll() is None:
+                if playlist_id is not None:
+                    try:
+                        request("DELETE", f"/{playlist_id}", expected=204, resource="playlists")
+                    except Exception:
+                        pass
+                for item in (song_id, extra_song_id):
+                    if item is not None:
+                        try:
+                            request("DELETE", f"/{item}", expected=204)
+                        except Exception:
+                            pass
             stop(process)
 
 
