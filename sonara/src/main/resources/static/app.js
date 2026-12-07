@@ -4,6 +4,10 @@ let csrf;
 let page = 0;
 let totalPages = 0;
 let requestVersion = 0;
+let editingSongId = null;
+let deletingSong = null;
+let deleteTrigger = null;
+let mutationPending = false;
 
 function message(text) { $('message').textContent = text; }
 function signedIn(account) {
@@ -14,6 +18,7 @@ function signedIn(account) {
   if (!account) {
     $('songs').replaceChildren();
     closeSongEditor(false);
+    closeDeleteDialog();
   }
 }
 
@@ -60,6 +65,11 @@ async function loadSongs() {
     const { body: songs, headers } = await api(`/api/songs?${query}`);
     if (version !== requestVersion) return; // Ignore an older search that finished late.
     totalPages = Number(headers.get('X-Total-Pages'));
+    // Deleting the last song on a page can remove that page entirely.
+    if (page > 0 && page >= totalPages) {
+      page = Math.max(0, totalPages - 1);
+      return await loadSongs();
+    }
     $('songs').replaceChildren();
     if (!songs.length) {
       const empty = document.createElement('p');
@@ -75,7 +85,17 @@ async function loadSongs() {
       const artist = document.createElement('p'); artist.textContent = song.artist;
       const details = document.createElement('p');
       details.textContent = `${song.genre || 'Uncategorised'} · ${Math.floor(song.durationSeconds / 60)}:${String(song.durationSeconds % 60).padStart(2, '0')}`;
-      copy.append(title, artist, details); card.append(cover, copy); $('songs').append(card);
+      const actions = document.createElement('div'); actions.className = 'actions';
+      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'secondary'; edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', `Edit ${song.title}`);
+      edit.disabled = mutationPending;
+      edit.addEventListener('click', () => openSongEditor(song));
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'secondary'; remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', `Delete ${song.title}`);
+      remove.disabled = mutationPending;
+      remove.addEventListener('click', () => openDeleteDialog(song, remove));
+      actions.append(edit, remove);
+      copy.append(title, artist, details, actions); card.append(cover, copy); $('songs').append(card);
     });
     $('page-info').textContent = totalPages ? `Page ${page + 1} of ${totalPages}` : 'No songs';
     $('previous').disabled = page === 0;
@@ -86,6 +106,7 @@ async function loadSongs() {
 }
 
 function closeSongEditor(restoreFocus = true) {
+  editingSongId = null;
   $('song-editor').hidden = true;
   $('add-song').setAttribute('aria-expanded', 'false');
   $('song-form').reset();
@@ -94,15 +115,84 @@ function closeSongEditor(restoreFocus = true) {
   if (restoreFocus) $('add-song').focus();
 }
 
-$('add-song').addEventListener('click', () => {
-  if (!$('song-editor').hidden) { closeSongEditor(); return; }
+function openSongEditor(song = null) {
+  if (mutationPending) return;
+  closeSongEditor(false);
+  editingSongId = song?.id ?? null;
+  $('song-editor-heading').textContent = song ? 'Edit your song' : 'Keep a song';
+  $('save-song').textContent = song ? 'Save changes' : 'Save song';
+  if (song) {
+    $('song-title').value = song.title;
+    $('song-artist').value = song.artist;
+    $('song-genre').value = song.genre ?? '';
+    $('song-duration').value = song.durationSeconds;
+  }
   $('song-editor').hidden = false;
   $('add-song').setAttribute('aria-expanded', 'true');
   $('song-title').focus();
+}
+
+function setMutationPending(pending) {
+  mutationPending = pending;
+  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out')
+    .forEach(control => control.disabled = pending);
+}
+
+function openDeleteDialog(song, trigger) {
+  if (mutationPending) return;
+  deletingSong = song;
+  deleteTrigger = trigger;
+  $('delete-description').textContent = `Delete “${song.title}” by ${song.artist} from your library? This cannot be undone.`;
+  $('delete-message').textContent = '';
+  $('delete-dialog').showModal();
+}
+
+function closeDeleteDialog() {
+  $('delete-dialog').close();
+  deletingSong = null;
+  $('delete-message').textContent = '';
+}
+
+$('cancel-delete').addEventListener('click', closeDeleteDialog);
+$('delete-dialog').addEventListener('cancel', event => {
+  if (mutationPending) event.preventDefault();
+});
+$('delete-dialog').addEventListener('close', () => {
+  deletingSong = null;
+  if (!$('library').hidden) (deleteTrigger?.isConnected ? deleteTrigger : $('add-song')).focus();
+  deleteTrigger = null;
+});
+$('confirm-delete').addEventListener('click', async () => {
+  if (mutationPending || !deletingSong) return;
+  const song = deletingSong;
+  setMutationPending(true);
+  $('delete-message').textContent = 'Deleting your song…';
+  try {
+    await refreshCsrf();
+    await api(`/api/songs/${song.id}`, { method: 'DELETE', headers: { [csrf.headerName]: csrf.token } });
+    if (editingSongId === song.id) closeSongEditor(false);
+    closeDeleteDialog();
+    await loadSongs();
+    message(`Deleted “${song.title}”. ${$('message').textContent}`);
+  } catch (error) {
+    $('delete-message').textContent = error instanceof TypeError
+      ? 'Could not confirm deletion. Close this dialog and search your library before trying again.' : error.message;
+  } finally {
+    setMutationPending(false);
+    if ($('delete-dialog').open) $('cancel-delete').focus();
+    else if (!$('library').hidden) $('add-song').focus();
+  }
+});
+
+$('add-song').addEventListener('click', () => {
+  if (mutationPending) return;
+  if (!$('song-editor').hidden) { closeSongEditor(); return; }
+  openSongEditor();
 });
 $('cancel-song').addEventListener('click', () => closeSongEditor());
 $('song-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (mutationPending) return;
   // Native required validation accepts spaces, so check trimmed text as well.
   for (const id of ['song-title', 'song-artist']) {
     $(id).setCustomValidity($(id).value.trim() ? '' : 'Enter a title or artist, rather than spaces.');
@@ -114,13 +204,13 @@ $('song-form').addEventListener('submit', async event => {
     genre: $('song-genre').value.trim(),
     durationSeconds: Number($('song-duration').value)
   };
-  const controls = [...$('song-form').querySelectorAll('input, button'), $('add-song'), $('sign-out')];
-  controls.forEach(control => control.disabled = true);
+  const songId = editingSongId;
+  setMutationPending(true);
   $('song-message').textContent = 'Saving your song…';
   try {
     await refreshCsrf();
-    await api('/api/songs', {
-      method: 'POST',
+    await api(songId === null ? '/api/songs' : `/api/songs/${songId}`, {
+      method: songId === null ? 'POST' : 'PUT',
       headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
       body: JSON.stringify(song)
     });
@@ -135,7 +225,7 @@ $('song-form').addEventListener('submit', async event => {
       ? 'Could not confirm the save. Check your library before trying again; your details are still here.'
       : error.message;
   } finally {
-    controls.forEach(control => control.disabled = false);
+    setMutationPending(false);
     if ($('song-editor').hidden && !$('library').hidden) $('add-song').focus();
   }
 });
