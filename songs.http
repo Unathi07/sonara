@@ -1,64 +1,40 @@
-### Get all songs
-GET http://localhost:8080/api/songs
+# Run against your disposable development app, not the isolated test container.
+# After POST, set songId below to the returned ID, then run GET/PUT/DELETE.
+@baseUrl = http://localhost:8080
+@songId = 1
+@missingSongId = 9223372036854775807
+
+### List songs (200)
+GET {{baseUrl}}/api/songs
 Accept: application/json
 
-### Create a song
-POST http://localhost:8080/api/songs
+### Create a fictional song (201); copy its returned id into songId above
+POST {{baseUrl}}/api/songs
 Content-Type: application/json
 
 {
-  "title": "Best Part",
-  "artist": "Daniel Caesar",
-  "genre": "R&B",
-  "durationSeconds": 210
-}
-
-### Get song by ID
-GET http://localhost:8080/api/songs/1
-Accept: application/json
-
-### Get a song that does not exist
-GET http://localhost:8080/api/songs/999
-Accept: application/json
-
-### Delete a song
-DELETE http://localhost:8080/api/songs/1
-
-### Create a song to test updating
-POST http://localhost:8080/api/songs
-Content-Type: application/json
-
-{
-  "title": "Best Part",
-  "artist": "Daniel Caesar",
-  "genre": "R&B",
-  "durationSeconds": 210
-}
-
-### Update a song
-PUT http://localhost:8080/api/songs/2
-Content-Type: application/json
-
-{
-  "title": "Best Part (Remastered)",
-  "artist": "Daniel Caesar",
+  "title": "Fictional Demo",
+  "artist": "Demo Artist",
   "genre": "Soul",
-  "durationSeconds": 215
-}
-
-### Update a song that does not exist
-PUT http://localhost:8080/api/songs/999
-Content-Type: application/json
-
-{
-  "title": "Nonexistent Song",
-  "artist": "Unknown Artist",
-  "genre": "Unknown Genre",
   "durationSeconds": 180
 }
 
+### Get the created song (200)
+GET {{baseUrl}}/api/songs/{{songId}}
+Accept: application/json
+
+### Replace editable fields (200); omitted genre is cleared
+PUT {{baseUrl}}/api/songs/{{songId}}
+Content-Type: application/json
+
+{
+  "title": "Fictional Demo Revised",
+  "artist": "Another Demo Artist",
+  "durationSeconds": 215
+}
+
 ### Reject blank names and non-positive duration (400 with field messages)
-POST http://localhost:8080/api/songs
+POST {{baseUrl}}/api/songs
 Content-Type: application/json
 
 {
@@ -67,8 +43,8 @@ Content-Type: application/json
   "durationSeconds": 0
 }
 
-### Reject client-supplied IDs (400; IDs are database-generated)
-POST http://localhost:8080/api/songs
+### Reject client-supplied IDs (400)
+POST {{baseUrl}}/api/songs
 Content-Type: application/json
 
 {
@@ -78,5 +54,21 @@ Content-Type: application/json
   "durationSeconds": 180
 }
 
-### Deleting a missing song returns 404 (use a known missing ID)
-DELETE http://localhost:8080/api/songs/9223372036854775807
+### Read a known missing song (404)
+GET {{baseUrl}}/api/songs/{{missingSongId}}
+
+### Update a known missing song with a valid body (404)
+PUT {{baseUrl}}/api/songs/{{missingSongId}}
+Content-Type: application/json
+
+{
+  "title": "Absent Demo",
+  "artist": "Demo Artist",
+  "durationSeconds": 180
+}
+
+### Delete the created song (204); running again returns 404
+DELETE {{baseUrl}}/api/songs/{{songId}}
+
+### Delete a known missing song (404)
+DELETE {{baseUrl}}/api/songs/{{missingSongId}}

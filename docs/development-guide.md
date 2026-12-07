@@ -78,15 +78,19 @@ The new database uses the current `.env` settings. Normal shutdown does not need
 
 ## Verify the setup
 
-With the database running, build and run the context-load and song-validation tests:
+With Docker running, build and run the isolated Java test suite:
 
 ```sh
 sh mvnw -B verify
 ```
 
-PowerShell: `.\mvnw.cmd -B verify`. These tests use the database in `.env`; SongValidationTests rolls back its data changes, but the database instance is shared. Broader API/service tests remain tracked in [#4](https://github.com/Unathi07/sonara/issues/4).
+PowerShell: `.\mvnw.cmd -B verify`. You do not need `.env`, a separately installed PostgreSQL, or a running Compose database for this command. Testcontainers creates its own PostgreSQL 17 instance on a random host port. The shared test configuration supplies its connection directly, overriding development and environment database settings. Tests fail if Docker is unavailable; they never fall back to a personal database.
 
-For a repeatable setup walkthrough, with Python 3 installed:
+Existing validation tests roll back their data. SongApiTests runs without a surrounding test transaction, checks committed data using SQL, and clears its isolated test table before and after each test. The shared container stops when the Spring test context closes; it has no reusable development volume.
+
+See [Testing explained](testing.md) for the files, examples and CI jobs. Maven writes test results to `target/surefire-reports/`.
+
+For the separate developer-setup walkthrough, first prepare `.env` and start the disposable Compose database as above. With Python 3 installed:
 
 ```sh
 python3 ../scripts/verify_setup.py
@@ -94,9 +98,9 @@ python3 ../scripts/verify_setup.py
 
 Windows: `py -3 ../scripts/verify_setup.py`. The script launches the built jar on port 18080, creates a fictional song, verifies list/get/update, checks invalid-update and submitted-ID rejection, stops the app, removes and recreates the database container without removing its volume, restarts the app, verifies the song persisted, deletes it, and checks that repeating the delete returns 404. It requires unset DB_* shell variables so it checks `.env` loading directly. Run it only with a disposable local database and no other Sonara process: it restarts the database container. It leaves the database running and writes application logs to `target/setup-smoke.log`.
 
-The **Developer setup** GitHub Actions workflow runs this same build and walkthrough against a fresh disposable Compose database. CI removes its own database volume at the end. This verifies setup, request validation and persistence; broader coverage and test/CI improvements remain Sprint 1 task #4.
+The **Tests and developer setup** workflow first runs the isolated Java tests with no `.env` or Compose database. It then downloads the tested jar into a separate job and runs the Compose walkthrough. CI removes that job's own database volume at the end. Test reports and walkthrough logs are saved as downloadable artifacts for seven days.
 
-For manual requests, open the repository's `songs.http` in an HTTP-capable IDE. Use each created song's returned ID rather than the file's example IDs.
+For manual requests, open the repository's `songs.http` in an HTTP-capable IDE. Set the file's songId variable to the ID returned by your create request before running its get/update/delete examples.
 
 ## Troubleshooting
 

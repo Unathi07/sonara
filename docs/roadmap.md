@@ -4,8 +4,8 @@ The structure follows Finme's sprint issues, acceptance criteria and documentati
 
 | Sprint | Goal | Issues | Status |
 | --- | --- | --- | --- |
-| 1 | Reproducible, validated and tested song API | [#2](https://github.com/Unathi07/sonara/issues/2), [#3](https://github.com/Unathi07/sonara/issues/3), [#4](https://github.com/Unathi07/sonara/issues/4) | In progress; setup and validation verified, broader tests next |
-| 2 | Searchable catalogue and playlists | [#5](https://github.com/Unathi07/sonara/issues/5), [#6](https://github.com/Unathi07/sonara/issues/6) | Backlog |
+| 1 | Reproducible, validated and tested song API | [#2](https://github.com/Unathi07/sonara/issues/2), [#3](https://github.com/Unathi07/sonara/issues/3), [#4](https://github.com/Unathi07/sonara/issues/4) | Complete; 73 isolated tests and both CI jobs passed |
+| 2 | Searchable catalogue and playlists | [#5](https://github.com/Unathi07/sonara/issues/5), [#6](https://github.com/Unathi07/sonara/issues/6) | Ready to begin with #5 |
 | 3 | Mobile-friendly library and playlist interface | [#7](https://github.com/Unathi07/sonara/issues/7), [#8](https://github.com/Unathi07/sonara/issues/8) | Backlog |
 | 4 | Accounts and personal-library ownership | [#9](https://github.com/Unathi07/sonara/issues/9), [#10](https://github.com/Unathi07/sonara/issues/10) | Backlog |
 | 5 | Migrations and release-quality verification | [#11](https://github.com/Unathi07/sonara/issues/11) | Backlog |
@@ -13,7 +13,7 @@ The structure follows Finme's sprint issues, acceptance criteria and documentati
 
 ## Already present
 
-Song entity/repository, service/controller separation, song CRUD, PostgreSQL configuration and manual request examples. These are existing source features, not evidence that Sprint 1 has passed.
+Song entity/repository, service/controller separation, validated song CRUD and shared errors, Compose developer setup, isolated Testcontainers PostgreSQL tests and a two-job GitHub Actions workflow. [Sprint 1 verification](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed all 73 tests and the live-server restart walkthrough.
 
 ## Order and dependencies
 

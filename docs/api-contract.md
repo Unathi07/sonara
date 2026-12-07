@@ -66,8 +66,8 @@ Deleting an existing song returns 204; deleting it again returns 404. Unsupporte
 
 ## Verification and remaining work
 
-`SongValidationTests` exercises valid create/update, invalid input on both endpoints, ID protection, missing-song behaviour, deletion, malformed path IDs and the shared error contract against the Compose PostgreSQL database. Tests roll back their database changes. The setup walkthrough also checks invalid updates and ID rejection through the running HTTP server, then verifies persistence after restart.
+`SongValidationTests` exercises valid create/update, invalid input on both endpoints, ID protection, missing-song behaviour, deletion, malformed path IDs and the shared error contract against Testcontainers PostgreSQL. Validation tests roll back their changes. SongApiTests separately verifies committed CRUD operations, empty/multiple-song lists, unchanged unrelated records and failed-update preservation using SQL, with cleanup before and after each test. The setup walkthrough also checks invalid updates and ID rejection through the running HTTP server, then verifies persistence after restart.
 
-Run `sh mvnw -B verify` from the Maven application directory with the Compose database running. Use `.\mvnw.cmd -B verify` on Windows. The root `songs.http` provides manual examples; use IDs returned by your own create requests for successful read/update/delete calls.
+Run `sh mvnw -B verify` from the Maven application directory with Docker running. The test database is created automatically; no `.env` or Compose database is needed. Use `.\mvnw.cmd -B verify` on Windows. The root `songs.http` provides manual examples; use IDs returned by your own create requests for successful read/update/delete calls.
 
-[#4](https://github.com/Unathi07/sonara/issues/4) covers broader test/CI work. Search and pagination (#5), playlists (#6), and authentication/ownership (#9) remain planned.
+See [Testing explained](testing.md) for isolation, CI reports and the separate Compose walkthrough. Search and pagination (#5), playlists (#6), and authentication/ownership (#9) remain planned.
