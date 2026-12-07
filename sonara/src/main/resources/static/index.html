@@ -31,7 +31,21 @@
       </div>
     </section>
     <section id="library" hidden aria-labelledby="library-heading">
-      <div class="section-heading"><div><p class="eyebrow">THE SONGS YOU KEEP</p><h2 id="library-heading">Your library</h2></div><span class="pill">Just for you</span></div>
+      <div class="section-heading"><div><p class="eyebrow">THE SONGS YOU KEEP</p><h2 id="library-heading">Your library</h2></div><div class="actions"><span class="pill">Just for you</span><button id="add-song" type="button" aria-expanded="false" aria-controls="song-editor">Add a song</button></div></div>
+      <section id="song-editor" class="song-editor" hidden aria-labelledby="song-editor-heading">
+        <h2 id="song-editor-heading">Keep a song</h2>
+        <p class="hint">Add the details of a song you want to remember. Genre is optional.</p>
+        <form id="song-form">
+          <div class="song-fields">
+            <div><label for="song-title">Title</label><input id="song-title" required maxlength="255"></div>
+            <div><label for="song-artist">Artist</label><input id="song-artist" required maxlength="255"></div>
+            <div><label for="song-genre">Genre (optional)</label><input id="song-genre" maxlength="255"></div>
+            <div><label for="song-duration">Duration (seconds)</label><input id="song-duration" type="number" required min="1" max="2147483647" step="1" aria-describedby="duration-hint"><p class="hint" id="duration-hint">For example, 210 seconds is 3 minutes 30 seconds.</p></div>
+          </div>
+          <p id="song-message" role="status" aria-live="polite"></p>
+          <div class="actions"><button type="submit">Save song</button><button id="cancel-song" type="button" class="secondary">Cancel</button></div>
+        </form>
+      </section>
       <form id="search-form" class="search" role="search">
         <div><label for="query">Song or artist</label><input id="query" type="search" placeholder="Find a familiar favourite…" maxlength="255"></div>
         <div><label for="genre">Genre</label><input id="genre" type="search" placeholder="Any genre" maxlength="255"></div>

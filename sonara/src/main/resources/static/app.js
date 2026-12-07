@@ -11,7 +11,10 @@ function signedIn(account) {
   $('library').hidden = !account;
   $('account').hidden = !account;
   $('account-email').textContent = account?.email ?? '';
-  if (!account) $('songs').replaceChildren();
+  if (!account) {
+    $('songs').replaceChildren();
+    closeSongEditor(false);
+  }
 }
 
 async function api(path, options = {}) {
@@ -19,7 +22,8 @@ async function api(path, options = {}) {
   const body = response.status === 204 ? null : await response.json();
   if (!response.ok) {
     if (response.status === 401 && !path.endsWith('/login')) signedIn(null);
-    throw new Error(body.message ?? 'Something went wrong. Please try again.');
+    const details = Object.values(body.errors ?? {}).join(' ');
+    throw new Error(details || body.message || 'Something went wrong. Please try again.');
   }
   return { body, headers: response.headers };
 }
@@ -79,6 +83,64 @@ async function loadSongs() {
     message(`${headers.get('X-Total-Count')} songs in this view.`);
   } catch (error) { if (version === requestVersion) message(`${error.message} You can retry with Search.`); }
   finally { if (version === requestVersion) $('songs').setAttribute('aria-busy', 'false'); }
+}
+
+function closeSongEditor(restoreFocus = true) {
+  $('song-editor').hidden = true;
+  $('add-song').setAttribute('aria-expanded', 'false');
+  $('song-form').reset();
+  for (const id of ['song-title', 'song-artist']) $(id).setCustomValidity('');
+  $('song-message').textContent = '';
+  if (restoreFocus) $('add-song').focus();
+}
+
+$('add-song').addEventListener('click', () => {
+  if (!$('song-editor').hidden) { closeSongEditor(); return; }
+  $('song-editor').hidden = false;
+  $('add-song').setAttribute('aria-expanded', 'true');
+  $('song-title').focus();
+});
+$('cancel-song').addEventListener('click', () => closeSongEditor());
+$('song-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  // Native required validation accepts spaces, so check trimmed text as well.
+  for (const id of ['song-title', 'song-artist']) {
+    $(id).setCustomValidity($(id).value.trim() ? '' : 'Enter a title or artist, rather than spaces.');
+  }
+  if (!$('song-form').reportValidity()) return;
+  const song = {
+    title: $('song-title').value.trim(),
+    artist: $('song-artist').value.trim(),
+    genre: $('song-genre').value.trim(),
+    durationSeconds: Number($('song-duration').value)
+  };
+  const controls = [...$('song-form').querySelectorAll('input, button'), $('add-song'), $('sign-out')];
+  controls.forEach(control => control.disabled = true);
+  $('song-message').textContent = 'Saving your song…';
+  try {
+    await refreshCsrf();
+    await api('/api/songs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+      body: JSON.stringify(song)
+    });
+    closeSongEditor(false);
+    // Clear filters so the refreshed library includes the new song.
+    $('search-form').reset();
+    page = 0;
+    await loadSongs();
+    message(`Saved “${song.title}”. ${$('message').textContent}`);
+  } catch (error) {
+    $('song-message').textContent = error instanceof TypeError
+      ? 'Could not confirm the save. Check your library before trying again; your details are still here.'
+      : error.message;
+  } finally {
+    controls.forEach(control => control.disabled = false);
+    if ($('song-editor').hidden && !$('library').hidden) $('add-song').focus();
+  }
+});
+for (const id of ['song-title', 'song-artist']) {
+  $(id).addEventListener('input', () => $(id).setCustomValidity(''));
 }
 
 $('auth-form').addEventListener('submit', event => { event.preventDefault(); authenticate(); });
