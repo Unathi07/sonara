@@ -11,6 +11,7 @@ import org.springframework.core.io.ClassPathResource;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -75,7 +76,7 @@ class DatabaseMigrationTests extends PostgresIntegrationTest {
     }
 
     private void legacy(Flyway flyway) throws Exception {
-        try (Connection connection = dataSource.getConnection()) {
+        try (Connection connection = flyway.getConfiguration().getDataSource().getConnection()) {
             connection.setSchema(flyway.getConfiguration().getDefaultSchema());
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("legacy-song-playlists.sql"));
         }
@@ -95,7 +96,10 @@ class DatabaseMigrationTests extends PostgresIntegrationTest {
 
     private void inSchema(Check check) throws Exception {
         String schema = "migration_" + UUID.randomUUID().toString().replace("-", "");
-        try (Connection connection = dataSource.getConnection()) {
+        var pool = dataSource.unwrap(com.zaxxer.hikari.HikariDataSource.class);
+        // Flyway changes search_path via SQL. Use a dedicated physical connection, never
+        // return a per-schema migration test connection to the application pool.
+        try (Connection connection = DriverManager.getConnection(pool.getJdbcUrl(), pool.getUsername(), pool.getPassword())) {
             connection.createStatement().execute("create schema " + schema);
             connection.setSchema(schema);
             var single = new org.springframework.jdbc.datasource.SingleConnectionDataSource(connection, true);
