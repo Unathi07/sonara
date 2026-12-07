@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sonara — Your music, remembered</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Sonara home"><svg class="brand-mark" viewBox="0 0 40 36" width="40" height="36" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 17v2M6.5 14v8M11 10v16M15.5 6v24M20 2v32M24.5 6v24M29 10v16M33.5 14v8M38 17v2"/></g></svg> Sonara</a>
+    <p class="tagline">Remember what the<br>music meant to you.</p>
+    <nav aria-label="Main navigation"><a href="#library" aria-current="page">Your library</a></nav>
+    <p class="sidebar-note">A little space for the music<br>you keep coming back to.</p>
+    <div id="account" hidden><p id="account-email"></p><button id="sign-out" class="quiet">Sign out</button></div>
+  </aside>
+  <main id="main">
+    <header><p class="eyebrow">MAKE YOURSELF AT HOME</p><h1>Your music, remembered.</h1><p class="intro">Keep the songs that stay with you, all in one place.</p></header>
+    <p id="message" role="status" aria-live="polite"></p>
+    <section id="auth" class="panel" aria-labelledby="welcome">
+      <div class="welcome-art" aria-hidden="true"></div>
+      <div class="welcome-copy"><p class="eyebrow">A SPACE OF YOUR OWN</p><h2 id="welcome">Welcome to Sonara</h2><p>Sign in to return to your songs, or create your own little corner.</p>
+        <form id="auth-form">
+          <label for="email">Email</label><input id="email" type="email" autocomplete="username" required maxlength="254">
+          <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="72">
+          <p class="hint" id="password-hint">For a new account, use at least 12 characters.</p>
+          <div class="actions"><button type="submit">Sign in</button><button type="button" id="register" class="secondary">Create account</button></div>
+        </form>
+      </div>
+    </section>
+    <section id="library" hidden aria-labelledby="library-heading">
+      <div class="section-heading"><div><p class="eyebrow">THE SONGS YOU KEEP</p><h2 id="library-heading">Your library</h2></div><div class="actions"><span class="pill">Just for you</span><button id="add-song" type="button" aria-expanded="false" aria-controls="song-editor">Add a song</button></div></div>
+      <section id="song-editor" class="song-editor" hidden aria-labelledby="song-editor-heading">
+        <h2 id="song-editor-heading">Keep a song</h2>
+        <p class="hint">Add the details of a song you want to remember. Genre is optional.</p>
+        <form id="song-form">
+          <div class="song-fields">
+            <div><label for="song-title">Title</label><input id="song-title" required maxlength="255"></div>
+            <div><label for="song-artist">Artist</label><input id="song-artist" required maxlength="255"></div>
+            <div><label for="song-genre">Genre (optional)</label><input id="song-genre" maxlength="255"></div>
+            <div><label for="song-duration">Duration (seconds)</label><input id="song-duration" type="number" required min="1" max="2147483647" step="1" aria-describedby="duration-hint"><p class="hint" id="duration-hint">For example, 210 seconds is 3 minutes 30 seconds.</p></div>
+          </div>
+          <p id="song-message" role="status" aria-live="polite"></p>
+          <div class="actions"><button type="submit">Save song</button><button id="cancel-song" type="button" class="secondary">Cancel</button></div>
+        </form>
+      </section>
+      <form id="search-form" class="search" role="search">
+        <div><label for="query">Song or artist</label><input id="query" type="search" placeholder="Find a familiar favourite…" maxlength="255"></div>
+        <div><label for="genre">Genre</label><input id="genre" type="search" placeholder="Any genre" maxlength="255"></div>
+        <button type="submit">Search</button>
+      </form>
+      <div id="songs" class="song-grid" aria-busy="false"></div>
+      <div class="pagination"><button id="previous" class="secondary">Previous</button><span id="page-info"></span><button id="next" class="secondary">Next</button></div>
+    </section>
+    <footer>SONARA <span aria-hidden="true">·</span> A home for your music.</footer>
+  </main>
+</body>
+</html>

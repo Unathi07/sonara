@@ -43,7 +43,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain security(HttpSecurity http, JsonMapper json, CurrentAccount current) throws Exception {
         http.authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/covers/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/styles.css", "/app.js", "/api/auth/csrf", "/covers/**").permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/error").permitAll()
                         .requestMatchers("/api/**").authenticated().anyRequest().denyAll())
                 // Keep session-backed CSRF for registration/login and every private write.
