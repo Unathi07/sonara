@@ -2,7 +2,7 @@
 
 ## Current schema from source
 
-`Song` is a JPA entity without an explicit table name. Its default table mapping is `song`; inspect the actual database during the setup issue before treating generated DDL as verified.
+`Song` is a JPA entity without an explicit table name. Its default table mapping is `song`, exercised by the passing PostgreSQL integration suite. Request validation lives in SongRequest; those API constraints are separate from the current entity mapping.
 
 | Java field | Java type | Source mapping |
 | --- | --- | --- |
@@ -12,16 +12,23 @@
 | genre | String | No explicit validation/nullability/length constraint |
 | durationSeconds | Integer | No explicit positive/nullability constraint |
 
-PostgreSQL connection: `jdbc:postgresql://localhost:5432/sonara`; username `postgres`; password from `DB_PASSWORD`.
+Development defaults are PostgreSQL on localhost:5432, database sonara and user postgres; the datasource reads configurable DB_HOST/DB_PORT/DB_NAME/DB_USER and required DB_PASSWORD, with optional local .env settings. Tests receive a separate Testcontainers service connection and test-only schema lifecycle.
 
 The current application uses `spring.jpa.hibernate.ddl-auto=update`. No versioned migrations exist. SQL logging is enabled in the current development configuration.
 
-## Planned changes
+## Planned data model (not implemented)
 
-- Validate requests and add appropriate database constraints after auditing any existing data.
-- Add playlists plus membership records with an explicit position and duplicate-song policy.
-- Decide account/library ownership before introducing user IDs.
-- Introduce versioned migrations with a documented baseline for existing databases before release.
-- Use a disposable database for integration tests.
+| Domain | Planned purpose / rule |
+| --- | --- |
+| User / library ownership | Authentication-derived ownership; migration policy for existing catalogue data |
+| Playlist / membership | Owned life soundtracks, optional context/date period, explicit song position and duplicate policy |
+| JournalEntry | Owner, song reference, its own entry ID/date, optional rating/note and audit timestamps; multiple entries per user/song are allowed |
+| Personal Tag / entry membership | Owner-defined names and many-to-many entry tags; distinct from song genre; documented normalisation/duplicate policy |
+| ListenLaterItem | Private unresolved recommendation or validated user-pasted Spotify link; not a complete Song until required metadata is resolved |
+| SpotifyConnection / ExportAttempt | Optional per-owner credentials/progress and remote playlist/match identifiers, separate from private journal text |
 
-These are planning notes. No schema or stored data was changed by the organisation update.
+Do not place a unique constraint on user/song for journal entries; repeated dated reflections are part of the approved product. Editing an entry must not overwrite another entry's note/rating. Personal tag uniqueness is per owner, and membership constraints prevent duplicate tag attachment.
+
+Introduce versioned migrations in #11 against the supported song/playlist schema, before #9 account/ownership migrations and #16 journal tables. Define data preservation, ownership assignment and deletion policies explicitly. Verify fresh installs/upgrades on isolated PostgreSQL. Release-wide browser/accessibility/performance checks are in #24, after the journal UI exists; they are not a dependency of migration foundations.
+
+Actual constraints, indexes and API contracts are added with each implementation PR. This planning update does not change the runtime schema or stored data.

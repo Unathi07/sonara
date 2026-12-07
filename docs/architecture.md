@@ -18,14 +18,19 @@ A single Spring Boot application exposes a REST API. Create/update requests are 
 
 There is currently no frontend, account model or playlist model. Requests cannot supply entity IDs. Missing-song reads, updates and deletes throw SongNotFoundException and return a shared 404 response.
 
-## Decisions still to make
+## Planned product and delivery decisions
 
-- Sprint 1 decisions are implemented: the request/error contract is documented in api-contract.md; test-only PostgreSQL containers, committed API checks and CI are described in testing.md.
-- Sprint 2: search matching, pagination contract and ordered playlist membership.
-- Sprint 3: choose a small frontend stack after agreeing the first screens.
-- Sprint 4: authentication method and ownership of the catalogue versus personal library.
-- Sprint 5: migration tool and upgrade path for existing development data.
-- Sprint 6: hosting, operational configuration and costs.
+- The approved product is a private music journal; its brand/screen requirements are in [design-brief.md](design-brief.md) and acceptance scope is in [product-plan.md](product-plan.md).
+- Sprint 2: implement catalogue search/pagination and ordered playlist foundations (#5/#6).
+- Sprint 3: introduce migrations (#11) before accounts/ownership (#9). Release-wide checks are separately tracked in #24.
+- Sprint 4: choose the frontend approach in #7 and build the responsive shell/library, account UI (#10) and life soundtracks (#8).
+- Sprint 5: add owned dated entries (#16), personal tags (#19), timeline/search (#20) and quick capture (#25).
+- Sprint 6: memories (#21), Listen later (#22) and access-gated Spotify export (#17).
+- Sprint 7: verify the enabled release (#24), then prepare deployment/demo/docs (#12). Story cards (#23) are later.
+
+Planned domains are Song/catalogue metadata, User/ownership, Playlist/ordered membership, JournalEntry, personal Tag/entry membership, ListenLaterItem and optional SpotifyConnection/ExportAttempt. Entry ratings and notes belong to the authenticated owner's dated entry, not a public Song entity. Multiple entries per user/song are valid. User-entered genre and personal tags are distinct.
+
+A shared authenticated owner boundary applies to journal entries, tags, collections, inbox and external connections. Do not copy private text into unauthenticated catalogue responses, Spotify exports or routine analytics. Provider authorization/export is separate from core journaling and cannot be assumed available until its access gate is verified.
 
 Keep controllers focused on HTTP, services on behaviour, repositories on storage. Record decisions when implementation issues start rather than presenting future components as already built.
 

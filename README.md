@@ -1,12 +1,12 @@
 # Sonara 🎵
 
-**A home for your music library.**
+**Remember what the music meant to you.**
 
-Sonara is a music-library application for people who want to keep track of their songs and organise their collection. It stores details such as a song's title, artist, genre and duration, with a planned web interface for browsing the library and building playlists.
+Sonara is a personal music journal in development: a warm, private place to remember the songs, feelings and moments that matter to you. The current Java backend manages song details; the approved product plan adds dated entries, ratings, personal tags and life-soundtrack collections through a responsive web interface.
 
 Built by [Unathi Makhubela](https://github.com/Unathi07) with Java, Spring Boot and PostgreSQL.
 
-> **In development:** the song-management backend is implemented. The web interface, search and playlists are planned.
+> **In development:** the song-management backend is implemented and tested. The journal, accounts, web interface and Spotify export are planned; the visual concepts are design references.
 
 ## What you can do today
 
@@ -22,16 +22,19 @@ Sonara currently manages song information. Audio playback and streaming are outs
 
 ## Where Sonara is heading
 
-The planned experience is a responsive music library that is comfortable to use on a phone or desktop:
+The approved experience is a calm, homey music journal that works on a phone or desktop:
 
-- Search by song title or artist, filter by genre and browse larger collections.
-- Create playlists, add or remove songs, and arrange their order.
-- Manage songs and playlists through a web interface.
-- Sign in to an account with access to your own library.
-- Rate songs and keep private notes about what they mean to you.
-- Connect Spotify and export playlists you build in Sonara, subject to developer access requirements.
+- **Log a song quickly** and write what it means to you.
+- **Keep a dated diary**, including different reflections on the same song over time.
+- **Rate entries and add your own tags**, such as Hopeful, Nostalgic or Home.
+- **Find entries through songs, notes, tags and dates.**
+- **Create life soundtracks** for a chapter of your life, an occasion or a mood.
+- **Revisit real memories** once you have saved enough history, and keep recommendations in Listen later.
+- **Export a user-built collection to Spotify** when account linking and developer access are available.
 
-These features are planned and are not available in the current API. See the [personal notes and Spotify feature plan](docs/personal-notes-and-spotify.md) for the new extensions and Spotify access limits.
+Private notes stay private. Later, selected story cards may be deliberately shared. Core journaling will work without Spotify; the integration is access-gated.
+
+These features are planned and are not available in the current API. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
 
 ## Built with
 
@@ -115,12 +118,14 @@ Use the ID returned when creating a song for subsequent requests. See the [API n
 
 The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed 73 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1 is complete. Search, filters and pagination are next, followed by playlists. The current backend is intended for local development; authentication and the web interface remain planned.
+Sprint 1 is complete. Search, filters and pagination are next, followed by playlist foundations. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 
 ## Explore the project
 
+- [Product plan](docs/product-plan.md)
+- [Approved design brief](docs/design-brief.md)
 - [Architecture](docs/architecture.md)
 - [Database design](docs/database-design.md)
 - [Development guide](docs/development-guide.md)
