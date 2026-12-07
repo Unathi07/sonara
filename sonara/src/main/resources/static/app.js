@@ -33,6 +33,7 @@ function signedIn(account) {
     $('search-form').reset(); $('picker-form').reset();
     page = 0; playlistPage = 0; pickerPage = 0;
     closePlaylistEditor(); $('playlist-delete-dialog').close(); clearAccountDeletion();
+    for (const id of ['playlist-message', 'playlist-delete-description', 'delete-description', 'playlist-page', 'picker-page']) $(id).textContent = '';
     $('songs').replaceChildren();
     closeSongEditor(false);
     closeDeleteDialog();
@@ -161,6 +162,8 @@ function setMutationPending(pending) {
     $('picker-previous').disabled = pickerPage === 0;
     $('picker-next').disabled = pickerPage + 1 >= pickerPages;
     document.querySelectorAll('[data-unavailable="true"]').forEach(control => control.disabled = true);
+    const route = location.hash.slice(1);
+    if (currentAccount && ['library', 'soundtracks', 'settings'].includes(route) && route !== activeView) showView();
   }
 }
 
@@ -377,7 +380,7 @@ $('playlist-form').addEventListener('submit', async event => {
     playlistPage = 0; await loadPlaylists(); pickerPage = 0; await loadPicker();
     $('playlist-message').textContent = 'Saved “' + body.name + '”.';
   } catch (error) { $('playlist-form-message').textContent = error instanceof TypeError ? 'Could not confirm the save. Check your soundtracks before retrying; your details are still here.' : error.message; }
-  finally { setMutationPending(false); if ($('playlist-editor').hidden && currentAccount) $('playlist-detail-heading').focus(); }
+  finally { setMutationPending(false); if ($('playlist-editor').hidden && currentAccount && activeView === 'soundtracks') $('playlist-detail-heading').focus(); }
 });
 async function openPlaylist(id, focus = true) {
   if (mutationPending) return;
@@ -474,13 +477,16 @@ $('confirm-delete-playlist').addEventListener('click', async () => {
   } catch (error) { $('playlist-delete-message').textContent = error.message; }
   finally { setMutationPending(false); if ($('playlist-delete-dialog').open) $('keep-playlist').focus(); else if (currentAccount) $('new-playlist').focus(); }
 });
+$('account-deletion').addEventListener('toggle', () => {
+  if (!$('account-deletion').open && !mutationPending) { $('delete-account-form').reset(); $('account-message').textContent = ''; }
+});
 $('delete-account-form').addEventListener('submit', async event => {
   event.preventDefault(); if (mutationPending || !$('delete-account-form').reportValidity()) return;
   setMutationPending(true); $('account-message').textContent = 'Deleting your account…';
   try {
     await refreshCsrf();
     await api('/api/auth/me', { method: 'DELETE', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token }, body: JSON.stringify({ password: $('delete-password').value }) });
-    signedIn(null); history.replaceState(null, '', '#library'); activeView = 'library';
+    signedIn(null); history.replaceState(null, '', '#library'); await showView();
     message('Your account and music data have been deleted.');
   } catch (error) {
     if (error.status === 401) {
