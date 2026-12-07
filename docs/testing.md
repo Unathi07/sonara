@@ -1,5 +1,7 @@
 # Testing explained
 
+AccountSecurityTests exercises actual sessions/CSRF and two-user access rules. Behavior tests now supply a test-only account and CSRF; migration tests also verify V2 and explicit legacy assignment. The real-server script verifies auth/cookie flags, another user's denial and login again after restart.
+
 ## Run the tests
 
 From the Maven application directory (`sonara/` inside the repository), with JDK 21 and Docker running:

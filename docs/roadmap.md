@@ -7,8 +7,8 @@ Updated 7 December 2026 to the owner's approved music-journal concept. Sprints a
 | Sprint | Outcome | Issues in delivery order | Status |
 | --- | --- | --- | --- |
 | 1 | Reproducible, validated and tested song API | #2, #3, #4 | Complete; 73 tests and both CI jobs passed |
-| 2 | Searchable catalogue and ordered playlist foundations | #5, #6 | In progress; #5 complete in PR #27; #6 verified in PR #28, pending review/merge |
-| 3 | Migrations, accounts and personal-library ownership | #11, #9 | Backlog |
+| 2 | Searchable catalogue and ordered playlists | #5, #6 | Complete; PR #27/#28 merged |
+| 3 | Migrations, accounts and personal-library ownership | #11, #9 | Migrations merged in PR #29; accounts verification in progress |
 | 4 | Approved responsive shell, account screens and life soundtracks | #7, #10, #8 | Backlog |
 | 5 | Core private journal: dated entries, stars, notes, tags, feed and fast logging | #16, #19, #20, #25 | Backlog — first journal release scope |
 | 6 | Memories and Listen later; optional Spotify export | #21, #22; #17 after its access gate | Backlog — enhancements; Spotify is not a core-release blocker |

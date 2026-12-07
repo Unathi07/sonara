@@ -1,6 +1,6 @@
 # Playlist API and implementation walkthrough
 
-Playlists are the backend foundation for Sonara's Life soundtracks. This API is for local development; accounts and authenticated ownership arrive in #9. A collection has its own details and references catalogue songs. There is no playlist UI or private journal data in this change.
+Playlists are the backend foundation for Sonara's Life soundtracks. Each playlist belongs to the authenticated account and can reference only its songs. Session authentication/CSRF are required; see [Accounts](accounts.md) and auth.http. A collection has its own details and references catalogue songs. There is no playlist UI or private journal data in this change.
 
 ## Try the feature
 
@@ -69,7 +69,7 @@ Java paths below start at `sonara/src/main/java/com/sonara/`.
 
 ## Schema and verification
 
-New tables are `playlist` (ID, name, context, starts_on, ends_on, cover_preset) and `playlist_song` (ID, playlist_id, song_id, position). Membership has non-null foreign keys, a unique playlist/song pair and an index on playlist/position. There is no cascade from membership to song and no change to existing song columns/data. Development still uses `ddl-auto=update`; #11 will baseline the supported schema before account/journal migrations. Do not treat this unauthenticated development schema updater as a deployment migration strategy.
+New tables are `playlist` (ID, name, context, starts_on, ends_on, cover_preset) and `playlist_song` (ID, playlist_id, song_id, position). Membership has non-null foreign keys, a unique playlist/song pair and an index on playlist/position. There is no cascade from membership to song and no change to existing song columns/data. Flyway V1/V2 manage the schema, followed by Hibernate validation. Legacy ownership follows the explicit policy in accounts.md. Do not treat this unauthenticated development schema updater as a deployment migration strategy.
 
 `PlaylistApiTests` uses committed HTTP transactions and SQL checks on the suite's disposable PostgreSQL container. It covers CRUD, pagination, strict request validation, date rules, presets/assets, missing IDs, append/remove/reorder, membership IDs, duplicate/500-song limits, failed-operation preservation, deletion safety, and concurrent appends/duplicates. It removes membership before playlists/songs during test cleanup. The existing song tests remain part of the same Maven run.
 

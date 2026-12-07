@@ -3,6 +3,7 @@ package com.sonara.services;
 import com.sonara.exceptions.SongNotFoundException;
 import com.sonara.models.Song;
 import com.sonara.models.SongRepository;
+import com.sonara.security.CurrentAccount;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +21,11 @@ import com.sonara.exceptions.InvalidSongQueryException;
 @Service
 public class SongService {
     private final SongRepository songRepository;
+    private final CurrentAccount current;
 
-    public SongService(SongRepository songRepository) {
+    public SongService(SongRepository songRepository, CurrentAccount current) {
         this.songRepository = songRepository;
+        this.current = current;
     }
 
     public Page<Song> searchSongs(String q, String genre, int page, int size) {
@@ -34,13 +37,14 @@ public class SongService {
         }
         String query = normalize(q, "q");
         String category = normalize(genre, "genre");
+        Long owner = current.id();
         Specification<Song> matches = (root, criteria, cb) -> {
             var text = query.isEmpty() ? cb.conjunction() : cb.or(
                     cb.like(cb.lower(root.get("title")), "%" + escapeLike(query) + "%", '!'),
                     cb.like(cb.lower(root.get("artist")), "%" + escapeLike(query) + "%", '!'));
             var genreMatch = category.isEmpty() ? cb.conjunction()
                     : cb.equal(cb.lower(cb.trim(root.get("genre"))), category);
-            return cb.and(text, genreMatch);
+            return cb.and(cb.equal(root.get("ownerId"), owner), text, genreMatch);
         };
         return songRepository.findAll(matches, PageRequest.of(page, size, Sort.by("id").ascending()));
     }
@@ -58,10 +62,11 @@ public class SongService {
     }
 
     public Song getSongById(Long id) {
-        return songRepository.findById(id).orElseThrow(() -> new SongNotFoundException(id));
+        return songRepository.findByIdAndOwnerId(id, current.id()).orElseThrow(() -> new SongNotFoundException(id));
     }
 
     public Song createSong(Song song) {
+        song.setOwnerId(current.id());
         return songRepository.save(song);
     }
 

@@ -1,5 +1,7 @@
 # Architecture
 
+Accounts use Spring Security sessions, BCrypt and CSRF. Immutable authenticated account IDs scope every song/playlist operation; V2 adds owner columns and composite membership foreign keys. Legacy data stays unassigned until explicit offline assignment. See [Accounts](accounts.md).
+
 ## Current application
 
 Flyway now owns schema creation/upgrades through numbered SQL under `src/main/resources/db/migration`. Hibernate validates after migrations. `DatabaseMigrations` refuses unknown unmanaged databases and requires an explicit, schema-checked adoption for the supported pre-Flyway song/playlist database. See [Migrations](migrations.md).
@@ -20,7 +22,7 @@ A single Spring Boot application exposes a REST API. Create/update requests are 
 
 The playlist feature in PR #28 adds `PlaylistController`, validated detail/membership/order request DTOs, transactional `PlaylistService`, playlist/membership repositories and explicit summary/detail response DTOs. `Playlist` stores collection details; `PlaylistSong` references a catalogue song and its position. Per-playlist row locks serialize mutations; database foreign keys and unique membership prevent dangling/duplicate references. Deleting a playlist removes membership only; deleting a referenced song returns 409. Three original SVG cover presets are bundled as static resources. See [Playlists](playlists.md) for the complete contract and code walkthrough.
 
-There is currently no frontend or account model. Requests cannot supply entity IDs. Missing-song reads, updates and deletes throw SongNotFoundException and return a shared 404 response. Playlist errors use the same response structure for 400/404/409 failures.
+There is currently no frontend or journal model; accounts and ownership are implemented on this branch. Requests cannot supply entity IDs. Missing-song reads, updates and deletes throw SongNotFoundException and return a shared 404 response. Playlist errors use the same response structure for 400/404/409 failures.
 
 ## Planned product and delivery decisions
 

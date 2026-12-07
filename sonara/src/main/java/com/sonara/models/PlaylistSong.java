@@ -23,6 +23,9 @@ public class PlaylistSong {
     @Column(nullable = false)
     private int position;
 
+    @Column(name = "owner_id")
+    private Long ownerId;
+
     protected PlaylistSong() {
     }
 
@@ -30,6 +33,7 @@ public class PlaylistSong {
         this.playlist = playlist;
         this.song = song;
         this.position = position;
+        this.ownerId = playlist.getOwnerId();
     }
 
     public Long getId() { return id; }

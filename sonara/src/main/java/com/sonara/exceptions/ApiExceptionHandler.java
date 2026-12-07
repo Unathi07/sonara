@@ -27,8 +27,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, String> errors = new TreeMap<>();
         exception.getBindingResult().getFieldErrors().forEach(error ->
                 errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
-        String message = exception.getParameter().getParameterType().getSimpleName().equals("SongRequest")
-                ? "Invalid song details" : "Invalid playlist details";
+        String type = exception.getParameter().getParameterType().getSimpleName();
+        String message = type.equals("SongRequest") ? "Invalid song details"
+                : type.equals("RegistrationRequest") || type.equals("DeleteAccountRequest")
+                ? "Invalid account details" : "Invalid playlist details";
         return new ResponseEntity<>(new ApiError(400, message, errors), headers, status);
     }
 
@@ -89,6 +91,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         String message = knownStatus == null ? "Request failed" : knownStatus.getReasonPhrase();
         return super.handleExceptionInternal(exception,
                 new ApiError(status.value(), message, Map.of()), headers, status, request);
+    }
+
+    @ExceptionHandler(AccountException.class)
+    public ResponseEntity<ApiError> handleAccountFailure(AccountException exception) {
+        return ResponseEntity.status(exception.getStatus()).body(new ApiError(exception.getStatus(), exception.getMessage(), Map.of()));
     }
 
     @ExceptionHandler(Exception.class)

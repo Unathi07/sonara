@@ -75,6 +75,36 @@ class DatabaseMigrationTests extends PostgresIntegrationTest {
         });
     }
 
+
+    @Test
+    void ownershipUpgradePreservesLegacyRowsAndRequiresExplicitOwnerAssignment() throws Exception {
+        inSchema((flyway, jdbc) -> {
+            DatabaseMigrations.migrate(flyway, false);
+            fixture(jdbc);
+            Flyway upgraded = Flyway.configure().dataSource(flyway.getConfiguration().getDataSource())
+                    .schemas(flyway.getConfiguration().getDefaultSchema())
+                    .defaultSchema(flyway.getConfiguration().getDefaultSchema()).baselineVersion("0").load();
+            DatabaseMigrations.migrate(upgraded, false);
+            assertFixtures(jdbc);
+            assertThat(jdbc.queryForObject("select owner_id from song where id=1", Long.class)).isNull();
+            assertThat(jdbc.queryForObject("select owner_id from playlist where id=1", Long.class)).isNull();
+            assertThat(jdbc.queryForObject("select owner_id from playlist_song where song_id=1", Long.class)).isNull();
+            assertThat(jdbc.queryForObject("select count(*) from app_user", Long.class)).isZero();
+            jdbc.update("insert into app_user(email,password_hash) values ('selected@sonara.test','test-only-hash')");
+            String assignment = java.nio.file.Files.readString(java.nio.file.Path.of("..", "scripts", "assign_legacy_owner.sql"));
+            String sql = assignment.substring(assignment.indexOf("BEGIN;"));
+            assertThatThrownBy(() -> jdbc.execute(sql.replace(":'owner_email'", "'missing@sonara.test'")))
+                    .isInstanceOf(org.springframework.dao.DataAccessException.class);
+            jdbc.execute("ROLLBACK");
+            assertThat(jdbc.queryForObject("select owner_id from song where id=1", Long.class)).isNull();
+            jdbc.execute(sql.replace(":'owner_email'", "'selected@sonara.test'"));
+            assertThat(jdbc.queryForObject("select owner_id from song where id=1", Long.class)).isEqualTo(1L);
+            assertThat(jdbc.queryForObject("select owner_id from playlist_song where song_id=1", Long.class)).isEqualTo(1L);
+            DatabaseMigrations.migrate(upgraded, false);
+            assertFixtures(jdbc);
+        });
+    }
+
     private void legacy(Flyway flyway) throws Exception {
         try (Connection connection = flyway.getConfiguration().getDataSource().getConnection()) {
             connection.setSchema(flyway.getConfiguration().getDefaultSchema());
@@ -104,7 +134,7 @@ class DatabaseMigrationTests extends PostgresIntegrationTest {
             connection.setSchema(schema);
             var single = new org.springframework.jdbc.datasource.SingleConnectionDataSource(connection, true);
             var flyway = Flyway.configure().dataSource(single).schemas(schema).defaultSchema(schema)
-                    .baselineVersion("0").cleanDisabled(true).load();
+                    .baselineVersion("0").target("1").cleanDisabled(true).load();
             try {
                 check.run(flyway, new JdbcTemplate(single));
             } finally {

@@ -23,6 +23,11 @@ public class Playlist {
     @Column(nullable = false, length = 32)
     private CoverPreset coverPreset;
 
+    @Column(name = "owner_id")
+    private Long ownerId;
+    public Long getOwnerId() { return ownerId; }
+    public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
+
     protected Playlist() {
     }
 

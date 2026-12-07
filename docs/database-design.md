@@ -1,5 +1,7 @@
 # Database design
 
+Flyway V2 adds app_user (identity ID, normalized unique email, BCrypt hash, created_at), owner foreign keys on songs/playlists/memberships, indexes and composite ownership constraints. Legacy owner-NULL records remain intact and inaccessible until explicit assignment. See [Accounts](accounts.md).
+
 ## Current schema from source
 
 `Song` is a JPA entity without an explicit table name. Its default table mapping is `song`, exercised by the passing PostgreSQL integration suite. Request validation lives in SongRequest; those API constraints are separate from the current entity mapping.

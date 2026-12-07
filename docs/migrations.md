@@ -1,5 +1,7 @@
 # Versioned database changes
 
+Migration foundations are merged in PR #29 (135 tests and restart verification). V2 now adds accounts/ownership; existing rows stay unassigned until the operator-only assignment in [Accounts](accounts.md).
+
 Sonara uses Flyway SQL migrations and Hibernate `ddl-auto=validate`. Flyway applies each numbered SQL file once and records its checksum; Hibernate checks the resulting tables instead of editing them. Never edit an applied migration: add the next version. Automatic clean/repair and automatic baseline-on-migrate are disabled.
 
 ## Fresh database
