@@ -29,7 +29,14 @@ Song entity/repository, service/controller separation, validated song CRUD and s
 
 The current product is a library of song metadata. Search, ordered playlists, frontend and accounts are proposed next stages, not existing commitments. Frontend technology and authentication approach are intentionally undecided until their issues start. Start with a local personal library; re-evaluate catalogue ownership when accounts are designed.
 
-Audio storage/streaming, recommendations, AI, provider APIs and paid services are outside this initial plan. Add an issue and clarify the use case before expanding scope.
+User-requested extensions now include [private ratings/notes (#16)](https://github.com/Unathi07/sonara/issues/16) and [Spotify playlist export (#17)](https://github.com/Unathi07/sonara/issues/17). These are backlog features after the relevant library/playlist UI and accounts/ownership foundations; they do not change the next task, #5. Spotify export also requires verified developer access.
+
+| Extension | User outcome | Dependencies / gate |
+| --- | --- | --- |
+| #16 Personal ratings and notes | Optional 1–5 stars and private personal reflections for each song | Library UI, accounts/ownership and migrations |
+| #17 Spotify export | Export a user-built Sonara playlist into the connected Spotify account | Playlists/UI, accounts/ownership and Spotify developer access |
+
+See [the feature plan](personal-notes-and-spotify.md) for the agreed export flow, UI additions, privacy rules and current access limits. Audio storage/streaming, automatic recommendations, AI and additional music-provider integrations remain outside the agreed scope.
 
 ## Sprint review
 
