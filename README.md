@@ -1,4 +1,4 @@
-# Sonara ??
+# Sonara 🎵
 
 **Remember what the music meant to you.**
 
@@ -116,9 +116,9 @@ Use the ID returned when creating a song for subsequent requests. See the [API n
 
 ## Development status
 
-The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47720809177) passed 73 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
+The song API, request validation and Docker-managed setup are verified. [GitHub Actions](https://github.com/Unathi07/sonara/actions/runs/47826990961) passed 88 automated tests against isolated PostgreSQL and a live-server CRUD/restart walkthrough on Java 21/Linux. Tests create their own database with Docker; see [Testing explained](docs/testing.md). Windows commands are documented but have not been runtime-tested in CI.
 
-Sprint 1 is complete. Search, filters and pagination are implemented on the feature branch for #5, pending verification and merge; playlist foundations follow. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
+Sprint 1 is complete. Search, filters and pagination are verified and merged in [PR #27](https://github.com/Unathi07/sonara/pull/27); playlist foundations (#6) are next. Accounts and migrations precede the private journal; the approved design and feature work are tracked in the roadmap. The current backend is intended for local development.
 
 For progress and future work, see the [tracker](https://github.com/Unathi07/sonara/issues/1) and [roadmap](docs/roadmap.md).
 
