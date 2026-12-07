@@ -1,0 +1,60 @@
+/* Variables give shared names to our colours, so the theme is easy to change. */
+:root { --cream: #f8f4ed; --ink: #292c29; --muted: #66685f; --orange: #a64528; --line: #ded7ca; --sage: #e3e9db; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: system-ui, sans-serif; line-height: 1.6; }
+button, input { font: inherit; }
+button, nav a { min-height: 44px; }
+button { border: 1px solid transparent; border-radius: 9px; padding: .65rem 1.15rem; background: var(--orange); color: white; cursor: pointer; }
+button:hover { filter: brightness(.92); }
+button:disabled { opacity: .5; cursor: default; }
+.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+:focus-visible { outline: 3px solid #9b7bb1; outline-offset: 4px; }
+.skip-link { position: absolute; top: -100px; left: 20px; background: white; padding: 12px; z-index: 2; }
+.skip-link:focus { top: 12px; }
+.sidebar { position: fixed; inset: 0 auto 0 0; width: 248px; padding: 40px 28px; background: var(--ink); color: #f5f1e9; display: flex; flex-direction: column; }
+.brand { color: inherit; text-decoration: none; font-size: 2rem; letter-spacing: -.08rem; font-weight: 650; }
+.brand span { color: #df9a75; margin-right: .35rem; }
+.tagline, .sidebar-note { font-size: .85rem; color: #c6c9be; }
+nav { margin: 38px 0; }
+nav a { display: block; padding: 11px 16px; border-radius: 9px; background: #41463e; color: white; text-decoration: none; }
+.sidebar-note { margin-top: auto; }
+#account-email { overflow-wrap: anywhere; font-size: .85rem; }
+.quiet { background: transparent; color: #f5f1e9; border-color: #72786a; }
+main { margin-left: 248px; padding: 56px clamp(24px, 5vw, 80px); max-width: 1600px; }
+.eyebrow { color: var(--muted); font-size: .7rem; letter-spacing: .16em; font-weight: 700; }
+h1 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.15; letter-spacing: -.05em; margin: 15px 0; font-weight: 550; }
+h2 { font-size: 1.65rem; line-height: 1.25; margin: 8px 0 14px; font-weight: 550; }
+.intro, .hint { color: var(--muted); }
+.panel { display: grid; grid-template-columns: 1fr 1.2fr; background: #fffdf9; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-top: 30px; }
+.welcome-art { min-height: 380px; background: url('/covers/warm-waves.svg') center / cover; }
+.welcome-copy { padding: clamp(24px, 4vw, 48px); }
+label { display: block; font-size: .85rem; font-weight: 600; margin-top: 14px; margin-bottom: 5px; }
+input { width: 100%; min-height: 46px; border: 1px solid #a8ab9e; border-radius: 8px; padding: 10px 12px; background: #fffdf9; color: var(--ink); }
+.hint { font-size: .8rem; }
+.actions, .section-heading, .pagination { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.section-heading { justify-content: space-between; margin: 34px 0 20px; }
+.pill { background: var(--sage); padding: 6px 14px; border-radius: 30px; font-size: .8rem; }
+.search { display: grid; grid-template-columns: 2fr 1fr auto; align-items: end; gap: 14px; margin-bottom: 28px; }
+.song-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+.song-card { border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; overflow: hidden; }
+.song-card img { width: 100%; height: 160px; object-fit: cover; display: block; }
+.song-copy { padding: 18px; overflow-wrap: anywhere; }
+.song-copy h3 { font-size: 1.05rem; margin: 0; }
+.song-copy p { margin: 4px 0; color: var(--muted); font-size: .9rem; }
+.empty { padding: 36px; border: 1px dashed #a8ab9e; border-radius: 12px; grid-column: 1 / -1; color: var(--muted); }
+.pagination { justify-content: center; margin: 28px 0; }
+#message { min-height: 1.6em; overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: .7rem; letter-spacing: .1em; padding-top: 48px; }
+/* A media query changes the layout when the screen is narrow. */
+@media (max-width: 760px) {
+  .sidebar { position: static; width: auto; padding: 20px 24px; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 20px; }
+  .sidebar .tagline, .sidebar-note { display: none; }
+  nav { margin: 0; margin-left: auto; }
+  #account { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  main { margin: 0; padding: 30px 22px; }
+  .panel { grid-template-columns: 1fr; }
+  .welcome-art { min-height: 160px; max-height: 160px; }
+  .search { grid-template-columns: 1fr; }
+  .song-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+}
