@@ -12,7 +12,7 @@
   <aside class="sidebar">
     <a class="brand" href="/" aria-label="Sonara home"><svg class="brand-mark" viewBox="0 0 40 36" width="40" height="36" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 17v2M6.5 14v8M11 10v16M15.5 6v24M20 2v32M24.5 6v24M29 10v16M33.5 14v8M38 17v2"/></g></svg> Sonara</a>
     <p class="tagline">Remember what the<br>music meant to you.</p>
-    <nav aria-label="Main navigation"><a href="#library" aria-current="page">Your library</a><a href="#soundtracks">Life soundtracks</a><a href="#settings">Settings</a></nav>
+    <nav aria-label="Main navigation"><a href="#journal" aria-current="page">Your journal</a><a href="#library">Your library</a><a href="#soundtracks">Life soundtracks</a><a href="#settings">Settings</a></nav>
     <p class="sidebar-note">A little space for the music<br>you keep coming back to.</p>
     <div id="account" hidden><p id="account-email"></p><button id="sign-out" class="quiet">Sign out</button></div>
   </aside>
@@ -30,6 +30,31 @@
         </form>
       </div>
     </section>
+    <section id="journal" hidden aria-labelledby="journal-heading">
+      <div class="section-heading"><div><p class="eyebrow">THE MUSIC AND THE MOMENTS</p><h2 id="journal-heading" tabindex="-1">Your journal</h2></div><button id="new-entry" type="button">Log a song</button></div>
+      <p>Keep a thought from today, or return to a song with something new to say.</p>
+      <section id="entry-editor" class="song-editor" hidden aria-labelledby="entry-editor-heading">
+        <h2 id="entry-editor-heading">Log a new reflection</h2><p id="entry-song-copy"></p>
+        <form id="entry-form">
+          <label for="entry-date">Reflection date</label><input id="entry-date" type="date" min="0001-01-01" max="9999-12-31" required>
+          <fieldset class="rating-controls"><legend>Your rating</legend>
+            <label><input type="radio" name="entry-rating" value="" checked>Unrated</label>
+            <label><input type="radio" name="entry-rating" value="1" aria-label="1 star">1 ★</label>
+            <label><input type="radio" name="entry-rating" value="2" aria-label="2 stars">2 ★</label>
+            <label><input type="radio" name="entry-rating" value="3" aria-label="3 stars">3 ★</label>
+            <label><input type="radio" name="entry-rating" value="4" aria-label="4 stars">4 ★</label>
+            <label><input type="radio" name="entry-rating" value="5" aria-label="5 stars">5 ★</label>
+          </fieldset>
+          <label for="entry-note">What does this song mean to you?</label><textarea id="entry-note" rows="6" maxlength="2000" aria-describedby="entry-note-count entry-privacy"></textarea>
+          <p id="entry-note-count" class="hint">0 / 2000 characters</p><p id="entry-privacy" class="hint">Only you can see this note.</p>
+          <p id="entry-form-message" role="status" aria-live="polite"></p>
+          <div class="actions"><button id="save-entry" type="submit">Save entry</button><button id="cancel-entry" class="secondary" type="button">Cancel</button></div>
+        </form>
+      </section>
+      <p id="entry-message" role="status" aria-live="polite"></p><div id="entry-list" class="entry-list"></div>
+      <div class="pagination"><button id="entry-previous" class="secondary">Previous entries</button><span id="entry-page"></span><button id="entry-next" class="secondary">Next entries</button></div>
+    </section>
+    <dialog id="entry-delete-dialog" aria-labelledby="entry-delete-heading" aria-describedby="entry-delete-description"><h2 id="entry-delete-heading">Delete this reflection?</h2><p id="entry-delete-description"></p><p id="entry-delete-message" role="status" aria-live="polite"></p><div class="actions"><button id="keep-entry" class="secondary" autofocus>Keep entry</button><button id="confirm-delete-entry" class="danger">Delete entry</button></div></dialog>
     <section id="library" hidden aria-labelledby="library-heading">
       <div class="section-heading"><div><p class="eyebrow">THE SONGS YOU KEEP</p><h2 id="library-heading">Your library</h2></div><div class="actions"><span class="pill">Just for you</span><button id="add-song" type="button" aria-expanded="false" aria-controls="song-editor">Add a song</button></div></div>
       <section id="song-editor" class="song-editor" hidden aria-labelledby="song-editor-heading">

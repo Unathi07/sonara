@@ -58,6 +58,15 @@ nav a + a { margin-top: 8px; }
 nav a:not([aria-current]) { background: transparent; color: #d5d8ce; }
 .cover-preview { display: block; width: 140px; height: 100px; object-fit: cover; border-radius: 10px; margin-top: 16px; }
 .preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry-list { display: grid; gap: 20px; }
+.entry-card { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; overflow-wrap: anywhere; }
+.entry-card h3 { margin: 6px 0; }
+.entry-card .actions { margin-top: 20px; }
+.rating-controls { border: 0; padding: 0; margin: 24px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rating-controls legend { font-weight: 600; margin-bottom: 10px; }
+.rating-controls label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.rating-controls label:has(:checked) { background: var(--sage); border-color: var(--muted); }
+.rating-controls input { width: 18px; min-height: 18px; padding: 0; }
 .track-list { padding-left: 24px; }
 .track-list li { padding: 16px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .track-list p { margin: 4px 0 12px; color: var(--muted); }
