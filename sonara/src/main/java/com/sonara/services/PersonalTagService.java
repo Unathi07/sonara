@@ -8,8 +8,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
@@ -87,23 +86,40 @@ public class PersonalTagService {
     public List<TagResponse> replaceForEntry(Long entryId, List<Long> requested) {
         Long owner = current.id();
         requireEntry(entryId, owner, true);
-        if (requested == null || requested.size() > 20
-                || requested.stream().anyMatch(id -> id == null || id <= 0)
-                || new HashSet<>(requested).size() != requested.size())
-            throw invalid("tagIds", "Choose up to 20 distinct positive tag IDs");
-
-        // Lock and validate every selected owned tag before modifying memberships.
-        // Acquire locks in ID order so two concurrent replacements can share tags safely.
-        for (Long tagId : requested.stream().sorted().toList()) {
-            if (jdbc.queryForList("SELECT id FROM personal_tag WHERE id=? AND owner_id=? FOR KEY SHARE",
-                    Long.class, tagId, owner).isEmpty()) throw missingTag();
-        }
+        validateOwnedSelection(requested, owner, true);
         jdbc.update("DELETE FROM journal_entry_tag WHERE entry_id=? AND owner_id=?", entryId, owner);
         for (Long tagId : requested) {
             jdbc.update("INSERT INTO journal_entry_tag(entry_id, tag_id, owner_id) VALUES (?,?,?)",
                     entryId, tagId, owner);
         }
         return attached(entryId, owner);
+    }
+
+    /** Shared by entry writes and filters; ownership comes from CurrentAccount in the caller. */
+    public void validateOwnedSelection(List<Long> requested, Long owner, boolean lock) {
+        if (requested == null || requested.size() > 20
+                || requested.stream().anyMatch(id -> id == null || id <= 0)
+                || new HashSet<>(requested).size() != requested.size())
+            throw invalid("tagIds", "Choose up to 20 distinct positive tag IDs");
+        // Lock in ID order on writes; reads must not request locks in a read-only transaction.
+        for (Long tagId : requested.stream().sorted().toList()) {
+            String sql = "SELECT id FROM personal_tag WHERE id=? AND owner_id=?" + (lock ? " FOR KEY SHARE" : "");
+            if (jdbc.queryForList(sql, Long.class, tagId, owner).isEmpty()) throw missingTag();
+        }
+    }
+
+    /** Batch hydration for the current page; avoids a per-entry tag query. */
+    public Map<Long, List<TagResponse>> forEntries(List<Long> ids, Long owner) {
+        Map<Long, List<TagResponse>> grouped = new HashMap<>();
+        if (ids.isEmpty()) return grouped;
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        List<Object> args = new ArrayList<>(); args.add(owner); args.addAll(ids);
+        jdbc.query("SELECT m.entry_id,t.id,t.name FROM journal_entry_tag m "
+                + "JOIN personal_tag t ON t.id=m.tag_id AND t.owner_id=m.owner_id "
+                + "WHERE m.owner_id=? AND m.entry_id IN (" + placeholders + ") ORDER BY lower(t.name),t.id",
+                rs -> { grouped.computeIfAbsent(rs.getLong("entry_id"), key -> new ArrayList<>())
+                    .add(new TagResponse(rs.getLong("id"), rs.getString("name"))); }, args.toArray());
+        return grouped;
     }
 
     private List<TagResponse> attached(Long entryId, Long owner) {

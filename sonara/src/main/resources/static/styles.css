@@ -1,5 +1,5 @@
 /* Variables give shared names to our colours, so the theme is easy to change. */
-:root { --cream: #f8f4ed; --ink: #292c29; --muted: #66685f; --orange: #a64528; --line: #ded7ca; --sage: #e3e9db; }
+:root { --cream: #f8f4ed; --ink: #292c29; --muted: #66685f; --orange: #a64528; --line: #ded7ca; --sage: #e3e9db; --lavender: #eee5f2; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--cream); color: var(--ink); font-family: system-ui, sans-serif; line-height: 1.6; }
@@ -90,4 +90,25 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; }
   .search { grid-template-columns: 1fr; }
   .song-fields { grid-template-columns: 1fr; }
   .song-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+}
+
+/* Personal tags stay visually distinct from song genres. */
+.tag-fieldset { border: 0; padding: 0; margin: 24px 0; min-inline-size: 0; }
+.tag-fieldset legend { font-weight: 600; margin-bottom: 6px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; min-width: 0; }
+.tag-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--lavender); border: 1px solid #cdbbd6; color: var(--ink); border-radius: 22px; overflow-wrap: anywhere; max-width: 100%; font-size: .85rem; }
+.tag-chip:nth-child(even) { background: var(--sage); border-color: #bdc8b5; }
+button.tag-chip { min-height: 44px; }
+.tag-picker { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.tag-picker > div { flex: 1 1 180px; min-width: 0; }
+.tag-picker button { flex: 0 0 auto; }
+.tag-manager, .journal-filter { background: #fffdf9; border: 1px solid var(--line); border-radius: 12px; padding: 16px 24px; margin: 18px 0; }
+.tag-manager-list { display: grid; gap: 10px; }
+.tag-manager-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.tag-manager-row .actions { margin: 0; gap: 6px; }
+.journal-filter .actions { margin-top: 16px; }
+@media (max-width: 760px) {
+  .journal-filter, .tag-manager, .tag-fieldset { min-width: 0; }
+  .tag-picker > div { flex-basis: 100%; }
+  .tag-picker button { width: 100%; }
 }

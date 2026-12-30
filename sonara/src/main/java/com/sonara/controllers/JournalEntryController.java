@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.net.URI;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import java.util.List;
 
 @RestController
@@ -16,8 +18,12 @@ public class JournalEntryController {
     public JournalEntryController(JournalEntryService service) { this.service = service; }
     @GetMapping
     public ResponseEntity<List<JournalEntryResponse>> list(@RequestParam(required = false) Long songId,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate until,
+            @RequestParam(name = "tagId", required = false) List<Long> tagIds,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        var entries = service.list(songId, page, size);
+        var entries = service.list(songId, q, from, until, tagIds, page, size);
         return ResponseEntity.ok().header("X-Total-Count", Long.toString(entries.getTotalElements()))
                 .header("X-Total-Pages", Integer.toString(entries.getTotalPages()))
                 .header("X-Page", Integer.toString(page)).header("X-Page-Size", Integer.toString(size)).body(entries.getContent());

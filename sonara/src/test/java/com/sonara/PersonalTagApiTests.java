@@ -34,14 +34,14 @@ class PersonalTagApiTests extends PostgresIntegrationTest {
     void fixtures() throws Exception {
         songId = songs.saveAndFlush(owned(new Song("Tag fixture", "Fictional artist", "Soul", 180))).getId();
         var entry = mvc.perform(post("/api/entries").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("songId", songId, "note", "Keep this private note", "rating", 4))))
+                .content(json.writeValueAsString(Map.of("songId", songId, "entryDate", "2026-12-08", "note", "Keep this private note", "rating", 4))))
                 .andExpect(status().isCreated()).andReturn();
         entryId = json.readTree(entry.getResponse().getContentAsString()).get("id").longValue();
     }
 
     @AfterEach
     void cleanup() {
-        jdbc.update("DELETE FROM journal_entry WHERE id=? AND owner_id=?", entryId, testOwnerId);
+        if (songId != null) jdbc.update("DELETE FROM journal_entry WHERE song_id=? AND owner_id=?", songId, testOwnerId);
         jdbc.update("DELETE FROM personal_tag WHERE owner_id=?", testOwnerId);
         if (songId != null) songs.deleteById(songId);
         if (otherOwner != null) accounts.deleteById(otherOwner);
@@ -122,6 +122,42 @@ class PersonalTagApiTests extends PostgresIntegrationTest {
         assertThatThrownBy(() -> jdbc.update("INSERT INTO journal_entry_tag(entry_id,tag_id,owner_id) VALUES (?,?,?)", entryId, foreign, testOwnerId))
                 .isInstanceOf(DataIntegrityViolationException.class);
         mvc.perform(get("/api/entries/{id}/tags", entryId)).andExpect(content().json("[]"));
+    }
+
+    @Test
+    void saveTagsWithReflectionAndCombineTextDateAndMultipleTagFilters() throws Exception {
+        long home = tag("Home"), hope = tag("Hopeful");
+        var payload = Map.of("songId", songId, "entryDate", "2026-12-09", "note", "A different memory",
+                "rating", 5, "tagIds", List.of(home, hope));
+        var saved = mvc.perform(post("/api/entries").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(payload)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tags.length()").value(2)).andReturn();
+        long newest = json.readTree(saved.getResponse().getContentAsString()).get("id").longValue();
+        mvc.perform(put("/api/entries/{id}/tags", entryId).contentType(MediaType.APPLICATION_JSON).content(selection(home)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/entries").param("songId", songId.toString()).param("tagId", String.valueOf(home)))
+                .andExpect(header().string("X-Total-Count", "2")).andExpect(jsonPath("$[0].id").value(newest));
+        mvc.perform(get("/api/entries").param("tagId", String.valueOf(home), String.valueOf(hope))
+                .param("q", "DIFFERENT").param("from", "2026-12-09").param("until", "2026-12-09").param("size", "1"))
+                .andExpect(status().isOk()).andExpect(header().string("X-Total-Count", "1")).andExpect(jsonPath("$[0].id").value(newest))
+                .andExpect(jsonPath("$[0].tags.length()").value(2));
+        mvc.perform(get("/api/entries").param("songId", songId.toString()).param("q", "hopeful")).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(newest));
+        mvc.perform(get("/api/entries").param("songId", songId.toString()).param("q", "%")).andExpect(content().json("[]"));
+        mvc.perform(get("/api/entries").param("from", "2026-12-10").param("until", "2026-12-08")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/entries").param("tagId", String.valueOf(Long.MAX_VALUE))).andExpect(status().isNotFound());
+        mvc.perform(put("/api/entries/{id}", newest).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("songId", songId, "entryDate", "2026-12-09", "note", "Should roll back",
+                        "tagIds", List.of(Long.MAX_VALUE)))))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/entries/{id}", newest)).andExpect(jsonPath("$.note").value("A different memory"))
+                .andExpect(jsonPath("$.tags.length()").value(2));
+        mvc.perform(put("/api/entries/{id}", newest).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("songId", songId, "entryDate", "2026-12-09", "note", "Preserve tags"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tags.length()").value(2));
+        mvc.perform(put("/api/entries/{id}", newest).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("songId", songId, "entryDate", "2026-12-09", "tagIds", List.of()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tags.length()").value(0));
     }
 
     @Test

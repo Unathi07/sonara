@@ -41,13 +41,13 @@ Journal entries follow the same owner boundary and are deleted before songs duri
 
 ## Private journal API
 
-`/api/entries` supports POST and bounded GET listing (`page=0`, `size=20`, maximum 100; optional owned `songId` filter). `/api/entries/{id}` supports GET, PUT replacement and DELETE. Mutations require the session and CSRF token. Bodies contain `songId`, optional `entryDate` (ISO YYYY-MM-DD), optional whole-star `rating` (1–5) and optional `note` (maximum 2,000 UTF-16 code units, matching the browser/Java limits). Null or omitted rating means unrated; null/blank note clears writing. A nonblank note retains whitespace and line breaks. PUT replaces all editable fields; it does not patch them.
+`/api/entries` supports POST and bounded GET listing (`page=0`, `size=20`, maximum 100; optional owned `songId` and combined journal filters). `/api/entries/{id}` supports GET, PUT replacement and DELETE. Mutations require the session and CSRF token. Bodies contain `songId`, optional `entryDate` (ISO YYYY-MM-DD), optional whole-star `rating` (1–5) and optional `note` (maximum 2,000 UTF-16 code units, matching the browser/Java limits). Null or omitted rating means unrated; null/blank note clears writing. A nonblank note retains whitespace and line breaks. PUT replaces the editable reflection fields. For tag selection, optional `tagIds` is an exception: omitted/null preserves the existing selection, while `[]` clears it.
 
 Each saved reflection has its own ID, and multiple reflections on one song are allowed. Entry dates are calendar dates without time-zone conversion; the UI sends today in the device's local calendar by default. An API request omitting the date defaults to the server's UTC calendar date. Supported years are 0001–9999. Server-created `createdAt`/`updatedAt` timestamps are UTC instants; clients cannot provide them or ownership. Listing orders by entryDate descending, then ID descending for stable same-day pagination. Editing preserves createdAt and updates updatedAt.
 
 Songs referenced by entries are protected from deletion: delete their journal entries deliberately first. Deleting an entry preserves its song, other reflections and playlists. Account deletion removes that account's entries as part of the existing transaction. Private notes/ratings are not part of song or playlist responses and are not exported to Spotify.
 
-## Personal tags API (backend foundation)
+## Personal tags and journal filters
 
 Tags are private descriptions of journal entries, separate from song genres. Every endpoint resolves the authenticated account; requests cannot supply ownership.
 
@@ -56,7 +56,7 @@ Tags are private descriptions of journal entries, separate from song genres. Eve
 - GET /api/entries/{id}/tags lists the selected tags. PUT replaces all selections atomically with `{"tagIds":[1,2]}`; an empty array clears selection. The maximum is 20 distinct positive tag IDs per entry. A nonexistent or other-owner entry/tag returns 404; an invalid selection returns 400 and leaves prior selections intact.
 - Tag names strip leading/trailing Java whitespace, preserve internal spacing and spelling, and accept 1–60 UTF-16 code units without control characters. Duplicate names within an account compare using PostgreSQL lower() in the database collation and return 409. Different accounts may use the same name.
 - Tags and memberships are stored by Flyway V4. Composite foreign keys enforce the same owner at both ends even if an application check fails. Renaming a tag preserves its ID and membership; deleting a tag or entry unlinks only the relevant membership. Existing notes, dates, ratings and songs are unchanged.
-- The tag API is the first part of #19; editor chips, tag/text/date filters and complete browser verification are not yet implemented. No tag controls are shown until wired.
+- The journal editor and tag manager use these endpoints. Entry GET/list responses include `tags` (array of ID/name pairs). POST/PUT entries may include `tagIds`; saving tags and the reflection is atomic. A failed selection leaves the original note/rating unchanged. GET /api/entries also accepts optional `q` (literal case-insensitive substring of title, artist, note or tag name; max 200), inclusive `from`/`until` ISO calendar dates, and repeated `tagId` parameters (all selected owned tags must match). Filters combine with AND and keep date/ID ordering and bounded pagination. Browser/Java CI verification is pending on this draft.
 
 ## Follow the code
 
