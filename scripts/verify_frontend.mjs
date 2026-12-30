@@ -43,11 +43,13 @@ async function addSong(title) {
 try {
   await page.goto(root);
   await signup(email);
-  await page.getByRole('link', { name: 'Your library', exact: true }).click();
+  await page.getByRole('button', { name: 'Log a song', exact: true }).click();
+  await text('#message', 'Choose a song and select Log reflection');
   await addSong('Fictional One'); await addSong('Fictional Two');
   const journalSong = (await api('/api/songs?q=Fictional%20One'))[0];
   await page.getByRole('button', { name: 'Log reflection on Fictional One', exact: true }).click();
   await visible('#entry-editor');
+  await page.waitForFunction(() => document.activeElement?.id === 'entry-date');
   await page.getByLabel('Reflection date', { exact: true }).fill('2026-12-01');
   await page.getByRole('radio', { name: '5 stars', exact: true }).check();
   await page.getByLabel('What does this song mean to you?', { exact: true }).fill('<img src=x onerror=alert(1)>\nA private fictional reflection.');
