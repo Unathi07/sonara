@@ -12,6 +12,7 @@ let currentAccount = null;
 let activeView = 'journal';
 let entryPage = 0, entryPages = 0, entryVersion = 0;
 let entrySong = null, editingEntryId = null, deletingEntry = null;
+let choosingEntrySong = false, focusEntryDateOnView = false;
 let playlistPage = 0, playlistPages = 0, playlistVersion = 0;
 let detailVersion = 0, pickerVersion = 0, pickerPage = 0, pickerPages = 0;
 let selectedPlaylist = null, editingPlaylistId = null;
@@ -29,7 +30,7 @@ function signedIn(account) {
   $('journal').hidden = true;
   if (!account) {
     requestVersion++; playlistVersion++; detailVersion++; pickerVersion++;
-    entryVersion++; entryPage = 0; entryPages = 0;
+    entryVersion++; entryPage = 0; entryPages = 0; choosingEntrySong = false;
     $('entry-list').replaceChildren(); closeEntryEditor(false); deletingEntry = null; $('entry-delete-dialog').close();
     for (const id of ['entry-message', 'entry-page', 'entry-delete-description', 'entry-delete-message']) $(id).textContent = '';
     $('playlist-list').replaceChildren(); $('playlist-tracks').replaceChildren(); $('picker-results').replaceChildren();
@@ -128,7 +129,7 @@ async function loadSongs() {
     $('page-info').textContent = totalPages ? `Page ${page + 1} of ${totalPages}` : 'No songs';
     $('previous').disabled = page === 0;
     $('next').disabled = page + 1 >= totalPages;
-    message(`${headers.get('X-Total-Count')} songs in this view.`);
+    message(`${headers.get('X-Total-Count')} songs in this view.${choosingEntrySong ? ' Choose a song and select Log reflection, or add a song to your Library first.' : ''}`);
   } catch (error) { if (version === requestVersion) message(`${error.message} You can retry with Search.`); }
   finally { if (version === requestVersion) $('songs').setAttribute('aria-busy', 'false'); }
 }
@@ -303,7 +304,12 @@ async function showView() {
   if (activeView !== 'settings') clearAccountDeletion();
   if (!currentAccount) { message('Sign in to open your space.'); return; }
   message('');
-  if (activeView === 'journal') await loadEntries();
+  if (activeView !== 'library') choosingEntrySong = false;
+  if (activeView === 'journal') {
+    if (focusEntryDateOnView && !$('entry-editor').hidden) $('entry-date').focus();
+    focusEntryDateOnView = false;
+    await loadEntries();
+  }
   if (activeView === 'library') await loadSongs();
   if (activeView === 'soundtracks') {
     await loadPlaylists();
@@ -514,7 +520,7 @@ function localToday() {
 function updateNoteCount() { $('entry-note-count').textContent = `${$('entry-note').value.length} / 2000 characters`; }
 $('entry-note').addEventListener('input', updateNoteCount);
 function closeEntryEditor(restoreFocus = true) {
-  editingEntryId = null; entrySong = null; $('entry-editor').hidden = true;
+  editingEntryId = null; entrySong = null; focusEntryDateOnView = false; $('entry-editor').hidden = true;
   $('entry-form').reset(); $('entry-song-copy').textContent = ''; $('entry-form-message').textContent = ''; updateNoteCount();
   if (restoreFocus && currentAccount) $('journal-heading').focus();
 }
@@ -528,12 +534,14 @@ function openEntryEditor(song, entry = null) {
   document.querySelectorAll('[name="entry-rating"]').forEach(radio => radio.checked = radio.value === String(entry?.rating ?? ''));
   $('entry-note').value = entry?.note ?? ''; updateNoteCount();
   $('entry-editor').hidden = false;
-  if (location.hash !== '#journal') location.hash = 'journal';
-  $('entry-date').focus();
+  if (activeView !== 'journal') {
+    focusEntryDateOnView = true;
+    location.hash = 'journal';
+  } else $('entry-date').focus();
 }
 $('new-entry').addEventListener('click', () => {
+  choosingEntrySong = true;
   location.hash = 'library';
-  message('Choose a song and select Log reflection. You can also add a song to your Library first.');
 });
 $('cancel-entry').addEventListener('click', () => closeEntryEditor());
 $('entry-form').addEventListener('submit', async event => {
