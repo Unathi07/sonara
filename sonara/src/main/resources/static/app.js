@@ -13,6 +13,7 @@ let activeView = 'journal';
 let entryPage = 0, entryPages = 0, entryVersion = 0;
 let entrySong = null, editingEntryId = null, deletingEntry = null;
 let choosingEntrySong = false, focusEntryDateOnView = false;
+let entryBaseline = null, pendingEntryAction = null, entryLoading = false;
 let playlistPage = 0, playlistPages = 0, playlistVersion = 0;
 let detailVersion = 0, pickerVersion = 0, pickerPage = 0, pickerPages = 0;
 let selectedPlaylist = null, editingPlaylistId = null;
@@ -30,7 +31,9 @@ function signedIn(account) {
   $('journal').hidden = true;
   if (!account) {
     requestVersion++; playlistVersion++; detailVersion++; pickerVersion++;
-    entryVersion++; entryPage = 0; entryPages = 0; choosingEntrySong = false;
+    entryVersion++; entryPage = 0; entryPages = 0; choosingEntrySong = false; entryLoading = false;
+    pendingEntryAction = null; $('entry-draft-dialog').close(); $('retry-entries').hidden = true;
+    $('entry-list').setAttribute('aria-busy', 'false');
     $('entry-list').replaceChildren(); closeEntryEditor(false); deletingEntry = null; $('entry-delete-dialog').close();
     for (const id of ['entry-message', 'entry-page', 'entry-delete-description', 'entry-delete-message']) $(id).textContent = '';
     $('playlist-list').replaceChildren(); $('playlist-tracks').replaceChildren(); $('picker-results').replaceChildren();
@@ -163,11 +166,11 @@ function openSongEditor(song = null) {
 
 function setMutationPending(pending) {
   mutationPending = pending;
-  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out, #soundtracks button, #soundtracks input, #soundtracks select, #soundtracks textarea, #playlist-delete-dialog button, #delete-account-form input, #delete-account-form button, #journal input, #journal textarea, #journal button, #entry-delete-dialog button')
+  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out, #soundtracks button, #soundtracks input, #soundtracks select, #soundtracks textarea, #playlist-delete-dialog button, #delete-account-form input, #delete-account-form button, #journal input, #journal textarea, #journal button, #entry-delete-dialog button, #entry-draft-dialog button')
     .forEach(control => control.disabled = pending);
   if (!pending) {
-    $('entry-previous').disabled = entryPage === 0;
-    $('entry-next').disabled = entryPage + 1 >= entryPages;
+    $('entry-previous').disabled = entryLoading || entryPages === 0 || entryPage === 0;
+    $('entry-next').disabled = entryLoading || entryPage + 1 >= entryPages;
     $('playlist-previous').disabled = playlistPage === 0;
     $('playlist-next').disabled = playlistPage + 1 >= playlistPages;
     $('picker-previous').disabled = pickerPage === 0;
@@ -278,15 +281,16 @@ $('register').addEventListener('click', () => authenticate(true));
 $('search-form').addEventListener('submit', event => { event.preventDefault(); page = 0; loadSongs(); });
 $('previous').addEventListener('click', () => { if (page > 0) { page--; loadSongs(); } });
 $('next').addEventListener('click', () => { if (page + 1 < totalPages) { page++; loadSongs(); } });
-$('sign-out').addEventListener('click', async () => {
-  $('sign-out').disabled = true;
+$('sign-out').addEventListener('click', () => requestEntryDiscard(signOut));
+async function signOut() {
+  setMutationPending(true);
   try {
     await refreshCsrf();
     await api('/api/auth/logout', { method: 'POST', headers: { [csrf.headerName]: csrf.token } });
     requestVersion++; signedIn(null); message('You’re signed out. See you soon.');
   } catch (error) { message(error.message); }
-  finally { $('sign-out').disabled = false; }
-});
+  finally { setMutationPending(false); }
+}
 
 
 function clearAccountDeletion() {
@@ -519,13 +523,52 @@ function localToday() {
 }
 function updateNoteCount() { $('entry-note-count').textContent = `${$('entry-note').value.length} / 2000 characters`; }
 $('entry-note').addEventListener('input', updateNoteCount);
+// Keep the original form state in memory only. A changed draft may be discarded only deliberately.
+function entryDraftState() {
+  return { date: $('entry-date').value, rating: document.querySelector('[name="entry-rating"]:checked')?.value ?? '',
+    note: $('entry-note').value };
+}
+function entryDraftChanged() {
+  return entryBaseline !== null && JSON.stringify(entryDraftState()) !== JSON.stringify(entryBaseline);
+}
+function requestEntryDiscard(action) {
+  if (mutationPending || pendingEntryAction) return;
+  if (!entryDraftChanged()) { action(); return; }
+  pendingEntryAction = action;
+  $('entry-draft-dialog').showModal();
+  $('keep-entry-draft').focus();
+}
+function keepEntryDraft() {
+  pendingEntryAction = null; $('entry-draft-dialog').close();
+  if (!currentAccount || $('entry-editor').hidden) return;
+  if (activeView !== 'journal') { focusEntryDateOnView = true; location.hash = 'journal'; }
+  else $('entry-note').focus();
+}
+$('keep-entry-draft').addEventListener('click', keepEntryDraft);
+$('entry-draft-dialog').addEventListener('cancel', event => { event.preventDefault(); keepEntryDraft(); });
+$('discard-entry-draft').addEventListener('click', () => {
+  const action = pendingEntryAction; pendingEntryAction = null; $('entry-draft-dialog').close();
+  if (currentAccount && action) action();
+});
+window.addEventListener('beforeunload', event => {
+  if (currentAccount && entryDraftChanged() && !mutationPending) { event.preventDefault(); event.returnValue = ''; }
+});
 function closeEntryEditor(restoreFocus = true) {
-  editingEntryId = null; entrySong = null; focusEntryDateOnView = false; $('entry-editor').hidden = true;
+  entryBaseline = null; editingEntryId = null; entrySong = null; focusEntryDateOnView = false; $('entry-editor').hidden = true;
   $('entry-form').reset(); $('entry-song-copy').textContent = ''; $('entry-form-message').textContent = ''; updateNoteCount();
   if (restoreFocus && currentAccount) $('journal-heading').focus();
 }
 function openEntryEditor(song, entry = null) {
   if (mutationPending) return;
+  // Clicking the current entry resumes its draft, rather than resetting it.
+  if (entry && entry.id === editingEntryId && entrySong) {
+    if (activeView !== 'journal') { focusEntryDateOnView = true; location.hash = 'journal'; }
+    else $('entry-note').focus();
+    return;
+  }
+  requestEntryDiscard(() => openEntryEditorNow(song, entry));
+}
+function openEntryEditorNow(song, entry) {
   closeEntryEditor(false); entrySong = song; editingEntryId = entry?.id ?? null;
   $('entry-editor-heading').textContent = entry ? 'Edit this reflection' : 'Log a new reflection';
   $('save-entry').textContent = entry ? 'Save changes to entry' : 'Save entry';
@@ -533,17 +576,17 @@ function openEntryEditor(song, entry = null) {
   $('entry-date').value = entry?.entryDate ?? localToday();
   document.querySelectorAll('[name="entry-rating"]').forEach(radio => radio.checked = radio.value === String(entry?.rating ?? ''));
   $('entry-note').value = entry?.note ?? ''; updateNoteCount();
+  entryBaseline = entryDraftState();
   $('entry-editor').hidden = false;
   if (activeView !== 'journal') {
     focusEntryDateOnView = true;
     location.hash = 'journal';
   } else $('entry-date').focus();
 }
-$('new-entry').addEventListener('click', () => {
-  choosingEntrySong = true;
-  location.hash = 'library';
-});
-$('cancel-entry').addEventListener('click', () => closeEntryEditor());
+$('new-entry').addEventListener('click', () => requestEntryDiscard(() => {
+  closeEntryEditor(false); choosingEntrySong = true; location.hash = 'library';
+}));
+$('cancel-entry').addEventListener('click', () => requestEntryDiscard(() => closeEntryEditor()));
 $('entry-form').addEventListener('submit', async event => {
   event.preventDefault(); if (mutationPending || !entrySong || !$('entry-form').reportValidity()) return;
   const id = editingEntryId;
@@ -560,8 +603,21 @@ $('entry-form').addEventListener('submit', async event => {
       ? 'Could not confirm the save. Your writing is still here. Check your journal before trying again.' : error.message;
   } finally { setMutationPending(false); if ($('entry-editor').hidden && currentAccount && activeView === 'journal') $('journal-heading').focus(); }
 });
+function reflectionLabel(entry) {
+  // IDs are immutable and distinguish even identical song/date/time pairs.
+  return `on ${entry.song.title} from ${entry.entryDate}, by ${entry.song.artist}, reflection ${entry.id}`;
+}
+function loggedTime(entry) {
+  const created = new Date(entry.createdAt);
+  return entry.createdAt && !Number.isNaN(created.getTime())
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' }).format(created) : '';
+}
+$('retry-entries').addEventListener('click', () => { if (!mutationPending) loadEntries(); });
 async function loadEntries() {
   const version = ++entryVersion;
+  entryLoading = true; entryPages = 0;
+  $('entry-list').replaceChildren(); $('entry-list').setAttribute('aria-busy', 'true');
+  $('entry-page').textContent = ''; $('retry-entries').hidden = true;
   $('entry-message').textContent = 'Opening your journal…';
   $('entry-previous').disabled = $('entry-next').disabled = true;
   try {
@@ -575,21 +631,33 @@ async function loadEntries() {
       const card = element('article', undefined, 'entry-card');
       const date = element('time', entry.entryDate); date.dateTime = entry.entryDate;
       const actions = element('div', undefined, 'actions');
-      const edit = actionButton('Edit entry', () => openEntryEditor(entry.song, entry)); edit.setAttribute('aria-label', `Edit entry on ${entry.song.title} from ${entry.entryDate}`);
+      const label = reflectionLabel(entry), logged = loggedTime(entry);
+      const edit = actionButton('Edit entry', () => openEntryEditor(entry.song, entry)); edit.setAttribute('aria-label', 'Edit entry ' + label);
       const remove = actionButton('Delete entry', () => {
         if (mutationPending) return; deletingEntry = entry;
-        $('entry-delete-description').textContent = `Delete your reflection on “${entry.song.title}” from ${entry.entryDate}? This cannot be undone. The song stays in your Library.`;
+        const draftWarning = editingEntryId === entry.id && entryDraftChanged() ? ' Unsaved changes to this reflection will be discarded.' : '';
+        $('entry-delete-description').textContent = `Delete your reflection ${label}${logged ? ' (logged ' + logged + ')' : ''}? This cannot be undone. The song stays in your Library.${draftWarning}`;
         $('entry-delete-message').textContent = ''; $('entry-delete-dialog').showModal();
-      }); remove.setAttribute('aria-label', `Delete entry on ${entry.song.title} from ${entry.entryDate}`);
+      }); remove.setAttribute('aria-label', 'Delete entry ' + label);
       actions.append(edit, remove);
-      card.append(date, element('h3', entry.song.title), element('p', entry.song.artist), element('p', entry.rating === null ? 'Unrated' : `${entry.rating} / 5 stars`), element('p', entry.note ?? '', 'preserve-lines'), element('p', 'Private · Only you can see this note.', 'hint'), actions);
+      card.append(date, element('h3', entry.song.title), element('p', entry.song.artist));
+      if (logged) card.append(element('p', 'Logged ' + logged, 'hint'));
+      card.append(element('p', entry.rating === null ? 'Unrated' : `${entry.rating} / 5 stars`), element('p', entry.note ?? '', 'preserve-lines'), element('p', 'Private · Only you can see this note.', 'hint'), actions);
       $('entry-list').append(card);
     });
     $('entry-page').textContent = entryPages ? `Page ${entryPage + 1} of ${entryPages}` : 'No entries';
     $('entry-message').textContent = `${headers.get('X-Total-Count')} entries in your journal.`;
     $('entry-previous').disabled = mutationPending || entryPage === 0;
     $('entry-next').disabled = mutationPending || entryPage + 1 >= entryPages;
-  } catch (error) { if (version === entryVersion) $('entry-message').textContent = `${error.message} Reopen Your journal to retry.`; }
+  } catch (error) {
+    if (version === entryVersion && currentAccount) {
+      entryPages = 0; $('entry-list').replaceChildren(); $('entry-page').textContent = '';
+      $('entry-message').textContent = `Could not load reflections. ${error.message}`;
+      $('retry-entries').hidden = false; $('retry-entries').disabled = mutationPending;
+    }
+  } finally {
+    if (version === entryVersion) { entryLoading = false; $('entry-list').setAttribute('aria-busy', 'false'); }
+  }
 }
 $('entry-previous').addEventListener('click', () => { if (entryPage > 0) { entryPage--; loadEntries(); } });
 $('entry-next').addEventListener('click', () => { if (entryPage + 1 < entryPages) { entryPage++; loadEntries(); } });

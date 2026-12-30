@@ -51,9 +51,10 @@
           <div class="actions"><button id="save-entry" type="submit">Save entry</button><button id="cancel-entry" class="secondary" type="button">Cancel</button></div>
         </form>
       </section>
-      <p id="entry-message" role="status" aria-live="polite"></p><div id="entry-list" class="entry-list"></div>
+      <p id="entry-message" role="status" aria-live="polite"></p><button type="button" id="retry-entries" class="secondary" hidden>Retry loading entries</button><div id="entry-list" class="entry-list" aria-busy="false"></div>
       <div class="pagination"><button id="entry-previous" class="secondary">Previous entries</button><span id="entry-page"></span><button id="entry-next" class="secondary">Next entries</button></div>
     </section>
+    <dialog id="entry-draft-dialog" aria-labelledby="entry-draft-heading" aria-describedby="entry-draft-description"><h2 id="entry-draft-heading">Discard unsaved changes?</h2><p id="entry-draft-description">Your reflection has unsaved changes. Keep editing to save them, or discard them to continue.</p><div class="actions"><button type="button" id="keep-entry-draft" class="secondary" autofocus>Keep editing</button><button type="button" id="discard-entry-draft" class="danger">Discard draft</button></div></dialog>
     <dialog id="entry-delete-dialog" aria-labelledby="entry-delete-heading" aria-describedby="entry-delete-description"><h2 id="entry-delete-heading">Delete this reflection?</h2><p id="entry-delete-description"></p><p id="entry-delete-message" role="status" aria-live="polite"></p><div class="actions"><button id="keep-entry" class="secondary" autofocus>Keep entry</button><button id="confirm-delete-entry" class="danger">Delete entry</button></div></dialog>
     <section id="library" hidden aria-labelledby="library-heading">
       <div class="section-heading"><div><p class="eyebrow">THE SONGS YOU KEEP</p><h2 id="library-heading">Your library</h2></div><div class="actions"><span class="pill">Just for you</span><button id="add-song" type="button" aria-expanded="false" aria-controls="song-editor">Add a song</button></div></div>
