@@ -74,7 +74,26 @@ try {
   await text('#entry-message', 'Your reflection is saved'); await idle();
   assert.equal(await page.locator('#entry-list article').count(), 2);
   assert.equal(await page.locator('#entry-list img').count(), 0);
-  await page.getByRole('button', { name: 'Edit entry on Fictional One from 2026-12-08', exact: true }).click();
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-01,/ }).click();
+  await page.getByLabel('What does this song mean to you?', { exact: true }).fill('Unsaved draft fixture');
+  await page.getByRole('button', { name: 'Remove tag Home', exact: true }).click();
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-08,/ }).click();
+  await visible('#entry-draft-dialog');
+  assert.equal(await page.locator('#keep-entry-draft').evaluate(el => el === document.activeElement), true);
+  await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
+  assert.equal(await page.locator('#entry-note').inputValue(), 'Unsaved draft fixture');
+  assert.equal(await page.getByRole('button', { name: 'Remove tag Home', exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Log a song', exact: true }).click();
+  await visible('#entry-draft-dialog'); await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#entry-note').inputValue(), 'Unsaved draft fixture');
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await visible('#entry-draft-dialog'); await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
+  assert.equal(await page.locator('#entry-note').inputValue(), 'Unsaved draft fixture');
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-08,/ }).click();
+  await visible('#entry-draft-dialog');
+  await page.getByRole('button', { name: 'Discard draft', exact: true }).click();
+  assert.equal(await page.locator('#entry-note').inputValue(), 'A different fictional day.');
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-08,/ }).click();
   await page.getByRole('radio', { name: 'Unrated', exact: true }).check();
   await page.getByLabel('What does this song mean to you?', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Save changes to entry', exact: true }).click();
@@ -84,6 +103,26 @@ try {
   assert.equal(savedEntries[0].rating, null); assert.equal(savedEntries[0].note, null);
   assert.equal(savedEntries[1].rating, 5); assert(savedEntries[1].note.includes('private fictional'));
   const privateEntryId = savedEntries[1].id;
+  // A repeated reflection on the exact same song/date remains independently identifiable.
+  const sameDay = await write('/api/entries', 'POST', { songId: journalSong.id, entryDate: '2026-12-01', note: 'Same-day fixture' });
+  await page.getByRole('link', { name: 'Your journal', exact: true }).click();
+  await text('#entry-message', '3 entries');
+  for (const id of [privateEntryId, sameDay.id]) {
+    await visible('button[aria-label="Edit entry on Fictional One from 2026-12-01, by Fictional Artist, reflection ' + id + '"]');
+  }
+  await page.getByRole('button', { name: 'Delete entry on Fictional One from 2026-12-01, by Fictional Artist, reflection ' + sameDay.id, exact: true }).click();
+  await text('#entry-delete-description', 'reflection ' + sameDay.id);
+  await page.locator('#confirm-delete-entry').click(); await text('#entry-message', 'Reflection deleted'); await idle();
+  assert.equal((await api('/api/entries/' + privateEntryId)).id, privateEntryId);
+  // Simulated transport/server failure only: stale cards must disappear and retry must recover.
+  await page.route('**/api/entries?*', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Test service unavailable' }) }));
+  await page.getByRole('link', { name: 'Your journal', exact: true }).click();
+  await text('#entry-message', 'Could not load reflections');
+  assert.equal(await page.locator('#entry-list article').count(), 0);
+  await visible('#retry-entries');
+  await page.unroute('**/api/entries?*');
+  await page.getByRole('button', { name: 'Retry loading entries', exact: true }).click();
+  await text('#entry-message', '2 entries');
   assert.deepEqual(savedEntries[1].tags.map(tag => tag.name), ['Home', 'Nostalgic']);
   assert.deepEqual(savedEntries[0].tags.map(tag => tag.name), ['Home']);
   await page.getByLabel('Search your journal', { exact: true }).fill('private fictional');
@@ -94,8 +133,32 @@ try {
   await page.getByLabel('Filter by tags (match all)', { exact: true }).selectOption({ label: 'Nostalgic' });
   await page.getByRole('button', { name: 'Add filter tag', exact: true }).click();
   await page.getByRole('button', { name: 'Search journal', exact: true }).click();
-  await text('#entry-message', '1 entries'); assert.equal(await page.locator('#entry-list article').count(), 1);
+  await text('#entry-message', '1 matching entry'); assert.equal(await page.locator('#entry-list article').count(), 1);
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-01,/ }).click();
+  await page.getByLabel('What does this song mean to you?', { exact: true }).fill('Changed so this no longer matches the text filter');
+  await page.getByRole('button', { name: 'Save changes to entry', exact: true }).click();
+  await text('#entry-message', 'Filters are still active'); await idle();
+  assert.equal(await page.locator('#entry-list article').count(), 0);
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click(); await text('#entry-message', '2 entries');
+  assert((await api('/api/entries/' + privateEntryId)).note.includes('no longer matches'));
+  // Force two catalogue pages using the owner's real tag fixture IDs; no server data is altered.
+  const realTags = await api('/api/tags');
+  await page.route('**/api/tags?*', route => {
+    const pageNumber = Number(new URL(route.request().url()).searchParams.get('page'));
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'X-Total-Pages': '2', 'X-Total-Count': '2' },
+      body: JSON.stringify(pageNumber === 0 ? realTags.slice(0,1) : realTags.slice(1)) });
+  });
+  await page.getByRole('link', { name: 'Your journal', exact: true }).click();
+  await visible('#more-tags');
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-01,/ }).click();
+  await visible('#entry-more-tags');
+  await page.getByRole('button', { name: 'Load more tags for this reflection', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('#entry-more-tags').hidden);
+  assert.equal(await page.locator('#entry-selected-tags button').count(), 2);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.unroute('**/api/tags?*');
+  await page.getByRole('link', { name: 'Your journal', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('#tag-manager-list').textContent.includes('Nostalgic'));
   await page.locator('#tag-manager summary').click();
   await page.getByRole('button', { name: 'Rename tag Nostalgic', exact: true }).click();
   await page.getByLabel('Tag name', { exact: true }).fill('Late nights');
@@ -106,14 +169,14 @@ try {
   const privateTagId = (await api('/api/tags'))[0].id;
   await page.locator('#tag-manager summary').click();
   await page.screenshot({ path: 'target/frontend-journal-desktop.png', fullPage: true });
-  await page.getByRole('button', { name: 'Edit entry on Fictional One from 2026-12-01', exact: true }).click();
+  await page.getByRole('button', { name: /^Edit entry on Fictional One from 2026-12-01,/ }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await page.getByRole('button', { name: 'Remove tag Late nights', exact: true }).isVisible(), true);
   await page.screenshot({ path: 'target/frontend-journal-phone.png', fullPage: true });
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.getByRole('button', { name: 'Delete entry on Fictional One from 2026-12-08', exact: true }).click();
+  await page.getByRole('button', { name: /^Delete entry on Fictional One from 2026-12-08,/ }).click();
   await page.locator('#confirm-delete-entry').click();
   await text('#entry-message', 'Reflection deleted'); await idle();
   assert.equal((await api('/api/entries')).length, 1);
