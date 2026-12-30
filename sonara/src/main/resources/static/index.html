@@ -45,15 +45,44 @@
             <label><input type="radio" name="entry-rating" value="4" aria-label="4 stars">4 ★</label>
             <label><input type="radio" name="entry-rating" value="5" aria-label="5 stars">5 ★</label>
           </fieldset>
+          <fieldset class="tag-fieldset"><legend>Your tags</legend>
+            <div id="entry-selected-tags" class="tag-chips" aria-label="Tags selected for this reflection"></div>
+            <div class="tag-picker"><div><label for="entry-tag-choice">Choose an existing tag</label><select id="entry-tag-choice"><option value="">Choose a tag</option></select></div><button type="button" id="entry-add-tag" class="secondary">Add tag</button></div>
+            <button type="button" id="entry-more-tags" class="secondary" hidden>Load more tags for this reflection</button><p id="entry-tag-catalog-message" role="status" class="hint"></p>
+            <div class="tag-picker"><div><label for="entry-new-tag">Or name a new tag</label><input id="entry-new-tag" maxlength="60" placeholder="e.g. Late nights"></div><button type="button" id="entry-create-tag" class="secondary">Create and add</button></div>
+            <p id="entry-tag-message" class="hint" role="status"></p>
+          </fieldset>
           <label for="entry-note">What does this song mean to you?</label><textarea id="entry-note" rows="6" maxlength="2000" aria-describedby="entry-note-count entry-privacy"></textarea>
           <p id="entry-note-count" class="hint">0 / 2000 characters</p><p id="entry-privacy" class="hint">Only you can see this note.</p>
           <p id="entry-form-message" role="status" aria-live="polite"></p>
           <div class="actions"><button id="save-entry" type="submit">Save entry</button><button id="cancel-entry" class="secondary" type="button">Cancel</button></div>
         </form>
       </section>
+      <details id="tag-manager" class="tag-manager">
+        <summary>Manage your tags</summary>
+        <form id="tag-create-form" class="tag-picker"><div><label for="tag-name">New tag name</label><input id="tag-name" maxlength="60" required placeholder="e.g. Nostalgic"></div><button type="submit" class="secondary">Create tag</button></form>
+        <p id="tag-manager-message" class="hint" role="status"></p>
+        <div id="tag-manager-list" class="tag-manager-list"></div><button type="button" id="manager-more-tags" class="secondary" hidden>Load more managed tags</button><p id="manager-tag-catalog-message" class="hint" role="status"></p>
+      </details>
+      <form id="entry-filter-form" class="journal-filter" aria-label="Filter your journal">
+        <label for="entry-query">Search your journal</label><input id="entry-query" type="search" maxlength="200" placeholder="Song, artist, thought or tag">
+        <div class="song-fields"><div><label for="entry-from">From date</label><input id="entry-from" type="date" min="0001-01-01" max="9999-12-31"></div><div><label for="entry-until">To date</label><input id="entry-until" type="date" min="0001-01-01" max="9999-12-31"></div></div>
+        <div class="tag-picker"><div><label for="filter-tag-choice">Filter by tags (match all)</label><select id="filter-tag-choice"><option value="">Choose a tag</option></select></div><button type="button" id="filter-add-tag" class="secondary">Add filter tag</button></div>
+        <button type="button" id="more-tags" class="secondary" hidden>Load more filter tags</button><div id="filter-selected-tags" class="tag-chips" aria-label="Selected filter tags"></div>
+        <p class="hint" id="filter-tag-message" role="status"></p>
+        <div class="actions"><button type="submit">Search journal</button><button type="button" id="clear-entry-filters" class="secondary">Clear filters</button></div>
+        <p id="tag-catalog-message" class="hint" role="status"></p>
+      </form>
       <p id="entry-message" role="status" aria-live="polite"></p><button type="button" id="retry-entries" class="secondary" hidden>Retry loading entries</button><div id="entry-list" class="entry-list" aria-busy="false"></div>
       <div class="pagination"><button id="entry-previous" class="secondary">Previous entries</button><span id="entry-page"></span><button id="entry-next" class="secondary">Next entries</button></div>
     </section>
+    <dialog id="tag-dialog" aria-labelledby="tag-dialog-heading" aria-describedby="tag-dialog-description">
+      <h2 id="tag-dialog-heading">Rename tag</h2><p id="tag-dialog-description"></p>
+      <form id="tag-edit-form"><div id="tag-edit-name-wrap"><label for="tag-edit-name">Tag name</label><input id="tag-edit-name" maxlength="60"></div>
+        <p id="tag-dialog-message" role="status"></p>
+        <div class="actions"><button id="cancel-tag-edit" class="secondary" type="button" autofocus>Cancel</button><button id="confirm-tag-edit" type="submit">Rename</button></div>
+      </form>
+    </dialog>
     <dialog id="entry-draft-dialog" aria-labelledby="entry-draft-heading" aria-describedby="entry-draft-description"><h2 id="entry-draft-heading">Discard unsaved changes?</h2><p id="entry-draft-description">Your reflection has unsaved changes. Keep editing to save them, or discard them to continue.</p><div class="actions"><button type="button" id="keep-entry-draft" class="secondary" autofocus>Keep editing</button><button type="button" id="discard-entry-draft" class="danger">Discard draft</button></div></dialog>
     <dialog id="entry-delete-dialog" aria-labelledby="entry-delete-heading" aria-describedby="entry-delete-description"><h2 id="entry-delete-heading">Delete this reflection?</h2><p id="entry-delete-description"></p><p id="entry-delete-message" role="status" aria-live="polite"></p><div class="actions"><button id="keep-entry" class="secondary" autofocus>Keep entry</button><button id="confirm-delete-entry" class="danger">Delete entry</button></div></dialog>
     <section id="library" hidden aria-labelledby="library-heading">

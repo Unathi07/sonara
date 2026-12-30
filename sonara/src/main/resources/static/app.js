@@ -14,6 +14,9 @@ let entryPage = 0, entryPages = 0, entryVersion = 0;
 let entrySong = null, editingEntryId = null, deletingEntry = null;
 let choosingEntrySong = false, focusEntryDateOnView = false;
 let entryBaseline = null, pendingEntryAction = null, entryLoading = false;
+let tagCatalog = [], tagPage = 0, tagPages = 0, tagVersion = 0, tagLoading = false;
+let entrySelectedTags = new Map(), filterSelectedTags = new Map();
+let entryFilters = { q: '', from: '', until: '', tagIds: [] }, tagEdit = null;
 let playlistPage = 0, playlistPages = 0, playlistVersion = 0;
 let detailVersion = 0, pickerVersion = 0, pickerPage = 0, pickerPages = 0;
 let selectedPlaylist = null, editingPlaylistId = null;
@@ -34,6 +37,7 @@ function signedIn(account) {
     entryVersion++; entryPage = 0; entryPages = 0; choosingEntrySong = false; entryLoading = false;
     pendingEntryAction = null; $('entry-draft-dialog').close(); $('retry-entries').hidden = true;
     $('entry-list').setAttribute('aria-busy', 'false');
+    resetPrivateTags();
     $('entry-list').replaceChildren(); closeEntryEditor(false); deletingEntry = null; $('entry-delete-dialog').close();
     for (const id of ['entry-message', 'entry-page', 'entry-delete-description', 'entry-delete-message']) $(id).textContent = '';
     $('playlist-list').replaceChildren(); $('playlist-tracks').replaceChildren(); $('picker-results').replaceChildren();
@@ -166,11 +170,12 @@ function openSongEditor(song = null) {
 
 function setMutationPending(pending) {
   mutationPending = pending;
-  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out, #soundtracks button, #soundtracks input, #soundtracks select, #soundtracks textarea, #playlist-delete-dialog button, #delete-account-form input, #delete-account-form button, #journal input, #journal textarea, #journal button, #entry-delete-dialog button, #entry-draft-dialog button')
+  document.querySelectorAll('#song-form input, #song-form button, #songs button, #delete-dialog button, #add-song, #sign-out, #soundtracks button, #soundtracks input, #soundtracks select, #soundtracks textarea, #playlist-delete-dialog button, #delete-account-form input, #delete-account-form button, #journal input, #journal textarea, #journal select, #journal button, #entry-delete-dialog button, #entry-draft-dialog button, #tag-dialog input, #tag-dialog button')
     .forEach(control => control.disabled = pending);
   if (!pending) {
     $('entry-previous').disabled = entryLoading || entryPages === 0 || entryPage === 0;
     $('entry-next').disabled = entryLoading || entryPage + 1 >= entryPages;
+    updateTagControlAvailability();
     $('playlist-previous').disabled = playlistPage === 0;
     $('playlist-next').disabled = playlistPage + 1 >= playlistPages;
     $('picker-previous').disabled = pickerPage === 0;
@@ -312,7 +317,7 @@ async function showView() {
   if (activeView === 'journal') {
     if (focusEntryDateOnView && !$('entry-editor').hidden) $('entry-date').focus();
     focusEntryDateOnView = false;
-    await loadEntries();
+    await Promise.all([loadEntries(), loadTagCatalog(true)]);
   }
   if (activeView === 'library') await loadSongs();
   if (activeView === 'soundtracks') {
@@ -517,6 +522,166 @@ $('delete-account-form').addEventListener('submit', async event => {
   } finally { $('delete-password').value = ''; setMutationPending(false); }
 });
 
+// Private tags: one paginated catalogue, independent editor and filter selections.
+function resetPrivateTags() {
+  tagVersion++; tagLoading = false; tagCatalog = []; tagPage = 0; tagPages = 0;
+  entrySelectedTags.clear(); filterSelectedTags.clear();
+  entryFilters = { q: '', from: '', until: '', tagIds: [] }; tagEdit = null;
+  $('entry-filter-form').reset(); $('tag-create-form').reset(); $('tag-manager').open = false;
+  $('tag-dialog').close(); $('tag-edit-form').reset();
+  for (const id of ['tag-manager-message', 'tag-catalog-message', 'entry-tag-catalog-message', 'manager-tag-catalog-message', 'filter-tag-message', 'tag-dialog-message']) $(id).textContent = '';
+  renderTagControls();
+}
+
+function renderTagSelection(containerId, choiceId, selection, filter = false) {
+  const container = $(containerId); container.replaceChildren();
+  for (const tag of selection.values()) {
+    const chip = element('button', tag.name + ' ×', 'tag-chip'); chip.type = 'button';
+    chip.setAttribute('aria-label', (filter ? 'Remove filter tag ' : 'Remove tag ') + tag.name);
+    chip.disabled = mutationPending;
+    chip.addEventListener('click', () => { selection.delete(tag.id); renderTagControls(); $(choiceId).focus(); });
+    container.append(chip);
+  }
+  const choice = $(choiceId), previous = choice.value;
+  choice.replaceChildren(new Option('Choose a tag', ''));
+  tagCatalog.filter(tag => !selection.has(tag.id)).forEach(tag => choice.append(new Option(tag.name, String(tag.id))));
+  if ([...choice.options].some(option => option.value === previous)) choice.value = previous;
+}
+
+function renderTagControls() {
+  renderTagSelection('entry-selected-tags', 'entry-tag-choice', entrySelectedTags);
+  renderTagSelection('filter-selected-tags', 'filter-tag-choice', filterSelectedTags, true);
+  const list = $('tag-manager-list'); list.replaceChildren();
+  if (!tagCatalog.length) list.append(element('p', 'No personal tags yet.', 'hint'));
+  for (const tag of tagCatalog) {
+    const row = element('div', undefined, 'tag-manager-row');
+    const name = element('span', tag.name, 'tag-chip');
+    const actions = element('div', undefined, 'actions');
+    const rename = actionButton('Rename', () => openTagDialog(tag, false));
+    rename.setAttribute('aria-label', 'Rename tag ' + tag.name);
+    const remove = actionButton('Delete', () => openTagDialog(tag, true));
+    remove.setAttribute('aria-label', 'Delete tag ' + tag.name);
+    actions.append(rename, remove); row.append(name, actions); list.append(row);
+  }
+  updateTagControlAvailability();
+}
+function updateTagControlAvailability() {
+  $('entry-add-tag').disabled = mutationPending || $('entry-tag-choice').options.length <= 1 || entrySelectedTags.size >= 20;
+  $('filter-add-tag').disabled = mutationPending || $('filter-tag-choice').options.length <= 1 || filterSelectedTags.size >= 20;
+  $('entry-create-tag').disabled = mutationPending || entrySelectedTags.size >= 20;
+  for (const id of ['more-tags', 'entry-more-tags', 'manager-more-tags']) {
+    $(id).hidden = tagPage + 1 >= tagPages;
+    $(id).disabled = mutationPending || tagLoading;
+  }
+}
+function tagCatalogMessage(text) {
+  for (const id of ['tag-catalog-message', 'entry-tag-catalog-message', 'manager-tag-catalog-message']) $(id).textContent = text;
+}
+async function loadTagCatalog(reset = false) {
+  if (!currentAccount) return;
+  const version = ++tagVersion;
+  const next = reset ? 0 : tagPage + 1;
+  tagLoading = true; updateTagControlAvailability();
+  tagCatalogMessage('Loading tags…');
+  try {
+    const { body, headers } = await api('/api/tags?page=' + next + '&size=100');
+    if (version !== tagVersion || !currentAccount) return;
+    tagPages = Number(headers.get('X-Total-Pages')); tagPage = next;
+    const merged = new Map((reset ? [] : tagCatalog).map(tag => [tag.id, tag]));
+    body.forEach(tag => merged.set(tag.id, tag));
+    tagCatalog = [...merged.values()];
+    tagCatalogMessage(tagPage + 1 < tagPages ? 'More tags are available.' : '');
+    renderTagControls();
+  } catch (error) {
+    if (version === tagVersion && currentAccount) tagCatalogMessage(error.message + ' Reopen Your journal to retry.');
+  } finally {
+    if (version === tagVersion) { tagLoading = false; updateTagControlAvailability(); }
+  }
+}
+function selectTag(choiceId, selection, statusId) {
+  if (mutationPending) return;
+  const tag = tagCatalog.find(item => String(item.id) === $(choiceId).value);
+  if (!tag) { $(statusId).textContent = 'Choose a tag first.'; return; }
+  if (selection.size >= 20) { $(statusId).textContent = 'Choose no more than 20 tags.'; return; }
+  selection.set(tag.id, tag); $(statusId).textContent = '';
+  renderTagControls(); $(choiceId).focus();
+}
+$('entry-add-tag').addEventListener('click', () => selectTag('entry-tag-choice', entrySelectedTags, 'entry-tag-message'));
+$('filter-add-tag').addEventListener('click', () => selectTag('filter-tag-choice', filterSelectedTags, 'filter-tag-message'));
+for (const id of ['more-tags', 'entry-more-tags', 'manager-more-tags']) $(id).addEventListener('click', () => { if (!mutationPending && !tagLoading) loadTagCatalog(false); });
+async function createPersonalTag(inputId, statusId, attach = false) {
+  if (mutationPending || !currentAccount || (attach && entrySelectedTags.size >= 20)) return;
+  const name = $(inputId).value.trim();
+  if (!name) { $(statusId).textContent = 'Enter a tag name.'; $(inputId).focus(); return; }
+  setMutationPending(true); $(statusId).textContent = 'Creating tag…';
+  try {
+    await refreshCsrf();
+    const { body: tag } = await api('/api/tags', { method: 'POST', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token }, body: JSON.stringify({ name }) });
+    $(inputId).value = '';
+    if (attach) entrySelectedTags.set(tag.id, tag);
+    await loadTagCatalog(true);
+    if (currentAccount && !tagCatalog.some(item => item.id === tag.id)) {
+      tagCatalog.push(tag); renderTagControls();
+    }
+    $(statusId).textContent = attach ? 'Tag created and selected.' : 'Tag created.';
+  } catch (error) { if (currentAccount) $(statusId).textContent = error.message; }
+  finally { setMutationPending(false); if (currentAccount) $(inputId).focus(); }
+}
+$('entry-create-tag').addEventListener('click', () => createPersonalTag('entry-new-tag', 'entry-tag-message', true));
+$('entry-new-tag').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); createPersonalTag('entry-new-tag', 'entry-tag-message', true); } });
+$('tag-create-form').addEventListener('submit', event => { event.preventDefault(); createPersonalTag('tag-name', 'tag-manager-message'); });
+function openTagDialog(tag, deleting) {
+  if (mutationPending) return;
+  tagEdit = { tag, deleting };
+  $('tag-dialog-heading').textContent = deleting ? 'Delete tag?' : 'Rename tag';
+  $('tag-dialog-description').textContent = deleting ? 'Remove “' + tag.name + '” from every reflection? Your songs and notes will stay.' : 'Change the name of “' + tag.name + '” everywhere it appears.';
+  $('tag-edit-name-wrap').hidden = deleting;
+  $('tag-edit-name').required = !deleting; $('tag-edit-name').value = deleting ? '' : tag.name;
+  $('tag-dialog-message').textContent = '';
+  $('confirm-tag-edit').textContent = deleting ? 'Delete tag' : 'Rename tag';
+  $('confirm-tag-edit').className = deleting ? 'danger' : '';
+  $('tag-dialog').showModal();
+  if (!deleting) $('tag-edit-name').focus();
+}
+$('cancel-tag-edit').addEventListener('click', () => $('tag-dialog').close());
+$('tag-dialog').addEventListener('cancel', event => { if (mutationPending) event.preventDefault(); });
+$('tag-dialog').addEventListener('close', () => { tagEdit = null; if (currentAccount && activeView === 'journal') $('tag-manager').querySelector('summary').focus(); });
+$('tag-edit-form').addEventListener('submit', async event => {
+  event.preventDefault(); if (mutationPending || !tagEdit) return;
+  const { tag, deleting } = tagEdit;
+  const name = $('tag-edit-name').value.trim();
+  if (!deleting && !name) { $('tag-dialog-message').textContent = 'Enter a tag name.'; return; }
+  setMutationPending(true); $('tag-dialog-message').textContent = 'Saving…';
+  try {
+    await refreshCsrf();
+    const { body } = await api('/api/tags/' + tag.id, { method: deleting ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token }, ...(deleting ? {} : { body: JSON.stringify({ name }) }) });
+    for (const selection of [entrySelectedTags, filterSelectedTags]) {
+      if (deleting) selection.delete(tag.id); else if (selection.has(tag.id)) selection.set(tag.id, body);
+    }
+    if (deleting) {
+      entryFilters.tagIds = entryFilters.tagIds.filter(id => id !== tag.id);
+      // A deliberately deleted catalogue tag is gone from the saved reflection too.
+      if (entryBaseline) entryBaseline.tagIds = entryBaseline.tagIds.filter(id => id !== tag.id);
+    }
+    $('tag-dialog').close();
+    entryPage = 0; await Promise.all([loadTagCatalog(true), loadEntries()]);
+    $('tag-manager-message').textContent = deleting ? 'Tag deleted. Your reflections remain.' : 'Tag renamed.';
+  } catch (error) { if (currentAccount) $('tag-dialog-message').textContent = error.message; }
+  finally { setMutationPending(false); }
+});
+$('entry-filter-form').addEventListener('submit', event => {
+  event.preventDefault(); if (mutationPending) return;
+  const from = $('entry-from').value, until = $('entry-until').value;
+  if (from && until && from > until) { $('filter-tag-message').textContent = 'The start date must not be after the end date.'; $('entry-from').focus(); return; }
+  $('filter-tag-message').textContent = '';
+  entryFilters = { q: $('entry-query').value.trim(), from, until, tagIds: [...filterSelectedTags.keys()] };
+  entryPage = 0; loadEntries();
+});
+$('clear-entry-filters').addEventListener('click', () => {
+  $('entry-filter-form').reset(); filterSelectedTags.clear(); $('filter-tag-message').textContent = '';
+  entryFilters = { q: '', from: '', until: '', tagIds: [] }; renderTagControls(); entryPage = 0; loadEntries();
+});
+
 function localToday() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -526,7 +691,7 @@ $('entry-note').addEventListener('input', updateNoteCount);
 // Keep the original form state in memory only. A changed draft may be discarded only deliberately.
 function entryDraftState() {
   return { date: $('entry-date').value, rating: document.querySelector('[name="entry-rating"]:checked')?.value ?? '',
-    note: $('entry-note').value };
+    note: $('entry-note').value, tagIds: [...entrySelectedTags.keys()].sort((a,b) => a-b), newTag: $('entry-new-tag').value };
 }
 function entryDraftChanged() {
   return entryBaseline !== null && JSON.stringify(entryDraftState()) !== JSON.stringify(entryBaseline);
@@ -556,6 +721,7 @@ window.addEventListener('beforeunload', event => {
 function closeEntryEditor(restoreFocus = true) {
   entryBaseline = null; editingEntryId = null; entrySong = null; focusEntryDateOnView = false; $('entry-editor').hidden = true;
   $('entry-form').reset(); $('entry-song-copy').textContent = ''; $('entry-form-message').textContent = ''; updateNoteCount();
+  entrySelectedTags.clear(); $('entry-tag-message').textContent = ''; renderTagControls();
   if (restoreFocus && currentAccount) $('journal-heading').focus();
 }
 function openEntryEditor(song, entry = null) {
@@ -576,6 +742,8 @@ function openEntryEditorNow(song, entry) {
   $('entry-date').value = entry?.entryDate ?? localToday();
   document.querySelectorAll('[name="entry-rating"]').forEach(radio => radio.checked = radio.value === String(entry?.rating ?? ''));
   $('entry-note').value = entry?.note ?? ''; updateNoteCount();
+  entrySelectedTags = new Map((entry?.tags ?? []).map(tag => [tag.id, tag]));
+  renderTagControls();
   entryBaseline = entryDraftState();
   $('entry-editor').hidden = false;
   if (activeView !== 'journal') {
@@ -591,18 +759,19 @@ $('entry-form').addEventListener('submit', async event => {
   event.preventDefault(); if (mutationPending || !entrySong || !$('entry-form').reportValidity()) return;
   const id = editingEntryId;
   const rating = document.querySelector('[name="entry-rating"]:checked').value;
-  const details = { songId: entrySong.id, entryDate: $('entry-date').value, rating: rating ? Number(rating) : null, note: $('entry-note').value };
+  const details = { songId: entrySong.id, entryDate: $('entry-date').value, rating: rating ? Number(rating) : null, note: $('entry-note').value, tagIds: [...entrySelectedTags.keys()] };
   setMutationPending(true); $('entry-form-message').textContent = 'Saving your reflection…';
   try {
     await refreshCsrf();
     await api(id === null ? '/api/entries' : `/api/entries/${id}`, { method: id === null ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token }, body: JSON.stringify(details) });
     closeEntryEditor(false); entryPage = 0; await loadEntries();
-    $('entry-message').textContent = `Your reflection is saved. ${$('entry-message').textContent}`;
+    $('entry-message').textContent = `Your reflection is saved. ${hasEntryFilters() ? 'Filters are still active; clear filters to see all reflections. ' : ''}${$('entry-message').textContent}`;
   } catch (error) {
     $('entry-form-message').textContent = error instanceof TypeError
       ? 'Could not confirm the save. Your writing is still here. Check your journal before trying again.' : error.message;
   } finally { setMutationPending(false); if ($('entry-editor').hidden && currentAccount && activeView === 'journal') $('journal-heading').focus(); }
 });
+function hasEntryFilters() { return Boolean(entryFilters.q || entryFilters.from || entryFilters.until || entryFilters.tagIds.length); }
 function reflectionLabel(entry) {
   // IDs are immutable and distinguish even identical song/date/time pairs.
   return `on ${entry.song.title} from ${entry.entryDate}, by ${entry.song.artist}, reflection ${entry.id}`;
@@ -621,12 +790,18 @@ async function loadEntries() {
   $('entry-message').textContent = 'Opening your journal…';
   $('entry-previous').disabled = $('entry-next').disabled = true;
   try {
-    const { body, headers } = await api(`/api/entries?page=${entryPage}&size=12`);
+    const query = new URLSearchParams({ page: entryPage, size: 12 });
+    for (const key of ['q', 'from', 'until']) if (entryFilters[key]) query.set(key, entryFilters[key]);
+    entryFilters.tagIds.forEach(id => query.append('tagId', id));
+    const { body, headers } = await api(`/api/entries?${query}`);
     if (version !== entryVersion) return;
     entryPages = Number(headers.get('X-Total-Pages'));
     if (entryPage > 0 && entryPage >= entryPages) { entryPage = Math.max(0, entryPages - 1); return await loadEntries(); }
     $('entry-list').replaceChildren();
-    if (!body.length) $('entry-list').append(element('p', 'Your journal is waiting for its first song. Choose Log a song to keep a reflection.', 'empty'));
+    if (!body.length) {
+      const filtered = hasEntryFilters();
+      $('entry-list').append(element('p', filtered ? 'No reflections match these filters. Try clearing filters or changing your search.' : 'Your journal is waiting for its first song. Choose Log a song to keep a reflection.', 'empty'));
+    }
     body.forEach(entry => {
       const card = element('article', undefined, 'entry-card');
       const date = element('time', entry.entryDate); date.dateTime = entry.entryDate;
@@ -642,11 +817,17 @@ async function loadEntries() {
       actions.append(edit, remove);
       card.append(date, element('h3', entry.song.title), element('p', entry.song.artist));
       if (logged) card.append(element('p', 'Logged ' + logged, 'hint'));
-      card.append(element('p', entry.rating === null ? 'Unrated' : `${entry.rating} / 5 stars`), element('p', entry.note ?? '', 'preserve-lines'), element('p', 'Private · Only you can see this note.', 'hint'), actions);
+      card.append(element('p', entry.rating === null ? 'Unrated' : `${entry.rating} / 5 stars`));
+      if (entry.tags?.length) {
+        const chips = element('div', undefined, 'tag-chips'); chips.setAttribute('aria-label', 'Personal tags');
+        entry.tags.forEach(tag => chips.append(element('span', tag.name, 'tag-chip'))); card.append(chips);
+      }
+      card.append(element('p', entry.note ?? '', 'preserve-lines'), element('p', 'Private · Only you can see this note.', 'hint'), actions);
       $('entry-list').append(card);
     });
     $('entry-page').textContent = entryPages ? `Page ${entryPage + 1} of ${entryPages}` : 'No entries';
-    $('entry-message').textContent = `${headers.get('X-Total-Count')} entries in your journal.`;
+    const count = Number(headers.get('X-Total-Count'));
+    $('entry-message').textContent = hasEntryFilters() ? `${count} matching ${count === 1 ? 'entry' : 'entries'}.` : `${count} entries in your journal.`;
     $('entry-previous').disabled = mutationPending || entryPage === 0;
     $('entry-next').disabled = mutationPending || entryPage + 1 >= entryPages;
   } catch (error) {

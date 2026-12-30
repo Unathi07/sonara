@@ -191,6 +191,15 @@ class AccountSecurityTests extends PostgresIntegrationTest {
                 .content("{\"songId\":"+aSong+",\"note\":\"Private Alice fixture\"}")).andExpect(status().isCreated());
         mvc.perform(post("/api/entries").session(bob).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"songId\":"+bSong+",\"note\":\"Private Bob fixture\"}")).andExpect(status().isCreated());
+        var aTag = mvc.perform(post("/api/tags").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Alice tag\"}")).andExpect(status().isCreated()).andReturn();
+        var bTag = mvc.perform(post("/api/tags").session(bob).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Bob tag\"}")).andExpect(status().isCreated()).andReturn();
+        long aTagId = json.readTree(aTag.getResponse().getContentAsString()).get("id").longValue();
+        long bTagId = json.readTree(bTag.getResponse().getContentAsString()).get("id").longValue();
+        for (long[] pair : List.of(new long[]{aSong, aTagId}, new long[]{bSong, bTagId})) {
+            jdbc.update("INSERT INTO journal_entry_tag(entry_id,tag_id,owner_id) SELECT id,?,owner_id FROM journal_entry WHERE song_id=?", pair[1], pair[0]);
+        }
         mvc.perform(post("/api/playlists/{id}/songs",aPlaylist).session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"songId\":"+aSong+"}")).andExpect(status().isCreated());
         Song legacy=songs.saveAndFlush(new Song("Unassigned fixture","Demo",null,180));
@@ -204,6 +213,10 @@ class AccountSecurityTests extends PostgresIntegrationTest {
         assertThat(accounts.findByEmail("alice@sonara.test")).isEmpty();
         assertThat(jdbc.queryForObject("select count(*) from journal_entry", Integer.class)).isEqualTo(1);
         mvc.perform(get("/api/entries").session(bob)).andExpect(jsonPath("$[0].note").value("Private Bob fixture"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM personal_tag WHERE id=?", Integer.class, aTagId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM journal_entry_tag WHERE tag_id=?", Integer.class, aTagId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM journal_entry_tag WHERE tag_id=?", Integer.class, bTagId)).isEqualTo(1);
+        mvc.perform(get("/api/tags/{id}", bTagId).session(bob)).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Bob tag"));
         assertThat(songs.existsById(aSong)).isFalse(); assertThat(playlists.existsById(aPlaylist)).isFalse();
         assertThat(songs.existsById(legacy.getId())).isTrue();
         register("alice@sonara.test"); createSong(login("alice@sonara.test"));
