@@ -37,7 +37,7 @@ The operator-only script verifies exactly one matching account, updates only una
 
 DELETE /api/auth/me requires the current password and CSRF. In one transaction it deletes only that account's memberships, playlists, songs, then the account. It preserves other owners and unassigned legacy data. The current session is invalidated; any other session is rejected on its next library/account operation because the immutable account ID no longer exists. Reusing the email cannot change that result.
 
-Journal entries follow the same owner boundary and are deleted before songs during account deletion. Tag/inbox/provider tables remain future work and must preserve this child-before-parent order.
+Journal entries follow the same owner boundary and are deleted before songs during account deletion. V4 personal tags follow the owner boundary through composite foreign keys; deleting an entry or tag removes its memberships, and deleting an account removes its tags. Inbox/provider tables remain future work and must preserve this child-before-parent order.
 
 ## Private journal API
 
@@ -46,6 +46,17 @@ Journal entries follow the same owner boundary and are deleted before songs duri
 Each saved reflection has its own ID, and multiple reflections on one song are allowed. Entry dates are calendar dates without time-zone conversion; the UI sends today in the device's local calendar by default. An API request omitting the date defaults to the server's UTC calendar date. Supported years are 0001–9999. Server-created `createdAt`/`updatedAt` timestamps are UTC instants; clients cannot provide them or ownership. Listing orders by entryDate descending, then ID descending for stable same-day pagination. Editing preserves createdAt and updates updatedAt.
 
 Songs referenced by entries are protected from deletion: delete their journal entries deliberately first. Deleting an entry preserves its song, other reflections and playlists. Account deletion removes that account's entries as part of the existing transaction. Private notes/ratings are not part of song or playlist responses and are not exported to Spotify.
+
+## Personal tags API (backend foundation)
+
+Tags are private descriptions of journal entries, separate from song genres. Every endpoint resolves the authenticated account; requests cannot supply ownership.
+
+- GET /api/tags lists tags ordered by case-folded name then ID, with the same pagination headers as entries (default page 0, size 20; maximum size 100).
+- POST /api/tags takes `{"name":"Hopeful"}` and returns 201. GET/PUT/DELETE /api/tags/{id} read, rename or remove that tag. PUT takes the same name body. DELETE returns 204 and unlinks the tag without deleting reflections or songs.
+- GET /api/entries/{id}/tags lists the selected tags. PUT replaces all selections atomically with `{"tagIds":[1,2]}`; an empty array clears selection. The maximum is 20 distinct positive tag IDs per entry. A nonexistent or other-owner entry/tag returns 404; an invalid selection returns 400 and leaves prior selections intact.
+- Tag names strip leading/trailing Java whitespace, preserve internal spacing and spelling, and accept 1–60 UTF-16 code units without control characters. Duplicate names within an account compare using PostgreSQL lower() in the database collation and return 409. Different accounts may use the same name.
+- Tags and memberships are stored by Flyway V4. Composite foreign keys enforce the same owner at both ends even if an application check fails. Renaming a tag preserves its ID and membership; deleting a tag or entry unlinks only the relevant membership. Existing notes, dates, ratings and songs are unchanged.
+- The tag API is the first part of #19; editor chips, tag/text/date filters and complete browser verification are not yet implemented. No tag controls are shown until wired.
 
 ## Follow the code
 

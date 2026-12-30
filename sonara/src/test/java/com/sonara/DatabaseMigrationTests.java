@@ -143,6 +143,27 @@ class DatabaseMigrationTests extends PostgresIntegrationTest {
         });
     }
 
+    @Test
+    void tagsUpgradePreservesEarlierReflectionsAndMembershipAcrossRestart() throws Exception {
+        inSchema((flyway, jdbc) -> {
+            var source = flyway.getConfiguration().getDataSource();
+            var schema = flyway.getConfiguration().getDefaultSchema();
+            var v3 = Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).target("3").load();
+            DatabaseMigrations.migrate(v3, false);
+            jdbc.update("INSERT INTO app_user(email,password_hash) VALUES ('tags-migration@sonara.test','fixture')");
+            jdbc.update("INSERT INTO song(title,artist,duration_seconds,owner_id) VALUES ('Migration fixture','Demo',180,1)");
+            jdbc.update("INSERT INTO journal_entry(owner_id,song_id,entry_date,rating,note,created_at,updated_at) VALUES (1,1,DATE '2026-12-08',5,'Preserved reflection',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
+            var latest = Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).load();
+            DatabaseMigrations.migrate(latest, false);
+            assertThat(jdbc.queryForObject("SELECT note FROM journal_entry WHERE id=1", String.class)).isEqualTo("Preserved reflection");
+            jdbc.update("INSERT INTO personal_tag(owner_id,name) VALUES (1,'Home')");
+            jdbc.update("INSERT INTO journal_entry_tag(entry_id,tag_id,owner_id) VALUES (1,1,1)");
+            DatabaseMigrations.migrate(latest, false);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM journal_entry_tag", Long.class)).isEqualTo(1L);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version='4' AND success", Integer.class)).isEqualTo(1);
+        });
+    }
+
     private void inSchema(Check check) throws Exception {
         String schema = "migration_" + UUID.randomUUID().toString().replace("-", "");
         var pool = dataSource.unwrap(com.zaxxer.hikari.HikariDataSource.class);
