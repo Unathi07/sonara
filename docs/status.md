@@ -4,7 +4,7 @@ Updated: 7 December 2026 (Africa/Johannesburg). Implementation includes the veri
 
 ## At a glance
 
-**Current stage:** Song/search API, playlists, migrations and session accounts/private-library ownership are implemented. The journal and frontend remain planned.
+**Current stage:** Song/search API, playlists, migrations and session accounts/private-library ownership are implemented. The Library/account/soundtrack UI is merged in PR #31–#33. The current journal branch adds dated private entries; tags and richer timeline/search remain planned.
 **Product:** Sonara - Remember what the music meant to you.
 **Setup implementation:** [PR #13](https://github.com/Unathi07/sonara/pull/13) for [#2](https://github.com/Unathi07/sonara/issues/2); build and database walkthrough passed.
 **Validation implementation:** [PR #14](https://github.com/Unathi07/sonara/pull/14) for [#3](https://github.com/Unathi07/sonara/issues/3); 66 tests and the live-server walkthrough passed.
@@ -27,9 +27,9 @@ The original review read source only. The [Developer setup run](https://github.c
 | Automated tests | Verified on Java 21/Linux | 88 tests: 15 search cases, 65 validation cases, six committed API cases, isolated connection proof and safe-500 response; temporary PostgreSQL and split CI jobs passed |
 | Song search | Done — #5 | PR #27 merged; 15 new search cases, 88 total tests and Compose walkthrough passed |
 | Playlists | Done - #6 | Verified and merged in PR #28 |
-| Frontend | Planned | No implementation yet |
+| Frontend | Implemented and verified | PR #31–#33; Library CRUD, life soundtracks, settings and CI browser checks |
 | Accounts/ownership | Implemented and verified - #9 | PR #30; BCrypt, sessions/CSRF, private libraries, two-user tests and explicit legacy ownership policy |
-| Core journal | Planned - #16 | Multiple dated private entries per song; entry ratings/notes preserve changing feelings |
+| Core journal | Implemented on journal branch - #16; verification pending | Multiple private dated entries, ratings, notes, CRUD/editor and V3 migration |
 | Personal tags/feed | Planned - #19, #20 | Owner-defined tags and date/song/note/tag search on the journal home |
 | Quick logging | Planned - #25 | Compact + Log a song flow with draft/retry handling |
 | Life soundtracks | Planned - #6, #8 | Owned ordered collections with optional context/date period and original covers |

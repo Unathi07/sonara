@@ -20,10 +20,12 @@ public class AccountService {
     private final PlaylistSongRepository memberships;
     private final PlaylistRepository playlists;
     private final SongRepository songs;
+    private final JournalEntryRepository entries;
     public AccountService(AccountRepository accounts, PasswordEncoder passwords, CurrentAccount current,
-                          PlaylistSongRepository memberships, PlaylistRepository playlists, SongRepository songs) {
+                          PlaylistSongRepository memberships, PlaylistRepository playlists, SongRepository songs, JournalEntryRepository entries) {
         this.accounts = accounts; this.passwords = passwords; this.current = current;
         this.memberships = memberships; this.playlists = playlists; this.songs = songs;
+        this.entries = entries;
     }
     @Transactional
     public AccountResponse register(RegistrationRequest request) {
@@ -43,6 +45,7 @@ public class AccountService {
         if (!passwords.matches(password, account.getPasswordHash()))
             throw new AccountException(401, "Invalid email or password");
         Long owner = account.getId();
+        entries.deleteOwned(owner);
         memberships.deleteOwned(owner);
         playlists.deleteOwned(owner);
         songs.deleteOwned(owner);

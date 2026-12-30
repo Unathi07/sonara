@@ -2,15 +2,15 @@
 
 **Remember what the music meant to you.**
 
-Sonara is a personal music journal in development: a warm, private place to remember the songs, feelings and moments that matter to you. The current Java backend manages song details; the approved product plan adds dated entries, ratings, personal tags and life-soundtrack collections through a responsive web interface.
+Sonara is a personal music journal in development: a warm, private place to remember the songs, feelings and moments that matter to you. The responsive interface manages a private Library and life soundtracks. This branch adds independent dated reflections, optional ratings and personal notes; tags and richer journal search remain planned.
 
 Built by [Unathi Makhubela](https://github.com/Unathi07) with Java, Spring Boot and PostgreSQL.
 
-> **In development:** the song-management backend is implemented and tested. The journal, web interface and Spotify export are planned; the visual concepts are design references.
+> **In development:** the song-management backend is implemented and tested. The Library, soundtrack and account screens are implemented. Dated private entries are added on this branch; tags, combined timeline search and Spotify export remain planned.
 
 ## What you can do today
 
-The current backend provides an API to:
+The responsive screens and backend provide ways to:
 
 - **Add songs** with their title, artist, genre and duration.
 - **Search titles/artists, filter genre and browse bounded pages**, or retrieve a song by its ID.
@@ -21,7 +21,9 @@ The current backend provides an API to:
 - **Create life-soundtrack playlists**, edit their context/date period and select an original cover preset.
 - **Add, remove and reorder existing songs** in those collections without duplicating catalogue records.
 
-Sonara currently manages song information. Audio playback and streaming are outside the current version.
+**Keep independent dated reflections** on songs, with optional 1–5 star ratings and notes. Log the same song again without replacing earlier writing; edit or delete one reflection at a time. The Journal opens from the sidebar, and Log reflection starts from a Library song.
+
+Sonara manages song information and private writing. Audio playback and streaming are outside the current version.
 
 ## Where Sonara is heading
 
@@ -37,7 +39,7 @@ The approved experience is a calm, homey music journal that works on a phone or 
 
 Private notes stay private. Later, selected story cards may be deliberately shared. Core journaling will work without Spotify; the integration is access-gated.
 
-The backend implements owned playlists and account-scoped libraries. The journal and responsive interface are planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
+The backend implements owned playlists and account-scoped libraries. The responsive Library, soundtracks and account screens are implemented; this branch adds the private journal entry API/editor. Personal tags and a richer timeline/search remain planned. Read the [product plan](docs/product-plan.md), [approved design brief](docs/design-brief.md) and [delivery roadmap](docs/roadmap.md).
 
 ## Built with
 
